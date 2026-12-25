@@ -1,443 +1,416 @@
-<!DOCTYPE html>
+
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lead-Lag Scanner V5</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EyeTrade | Lead-Lag Scanner</title>
 <style>
-:root{color-scheme:dark;--bg:#090b12;--panel:#141927;--line:#283247;--muted:#9ba8bd;--text:#eef3ff;--green:#38d996;--red:#ff687d;--yellow:#ffd166}
+:root{--bg:#090b12;--panel:#121725;--panel2:#171f30;--line:#273149;--txt:#edf2ff;--muted:#91a0ba;--green:#35d49a;--red:#ff647c;--yellow:#f4c96b;--purple:#9c83ff}
 *{box-sizing:border-box}
-body{margin:0;padding:14px;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}
-main{max-width:1050px;margin:auto}
-h1{font-size:22px;margin:0 0 5px}
-h2{font-size:17px;margin:0 0 10px}
-.sub,.muted,.small,.note{color:var(--muted);font-size:12px}
-.top,.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.pill{border:1px solid var(--line);border-radius:30px;padding:7px 11px;font-size:12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:15px 0}
-.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px}
-.panel{margin:12px 0}
-.coin{font-size:18px;font-weight:750}
-.price{font-size:20px;font-weight:700;margin:5px 0}
-.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--yellow)}
-.tablewrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
-th{color:var(--muted)}
-.signal{padding:11px;border:1px solid var(--line);border-radius:9px;margin:8px 0}
-.signal strong{display:block;margin-bottom:5px}
-.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
-label{display:block;color:var(--muted);font-size:12px}
-input{display:block;width:105px;margin-top:5px;padding:8px;background:#0c1120;color:white;border:1px solid var(--line);border-radius:8px}
-button{background:#253654;color:white;border:0;border-radius:9px;padding:10px 13px;font-weight:650}
-.note{line-height:1.5}
-.log{max-height:180px;overflow:auto;font-size:12px;color:var(--muted)}
-@media(max-width:520px){body{padding:10px}.price{font-size:17px}th,td{padding:8px 5px}}
+body{margin:0;background:linear-gradient(160deg,#101426,#080a10 55%);color:var(--txt);font:14px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif}
+header{padding:22px 16px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#0b0e17ed;backdrop-filter:blur(12px);z-index:4}
+.brand{font-size:26px;font-weight:900;letter-spacing:1.5px}
+.brand span{color:var(--purple)}
+.sub{color:var(--muted);font-size:12px;margin-top:4px}
+main{padding:14px;max-width:900px;margin:auto}
+.statusrow{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.pill{border:1px solid var(--line);border-radius:99px;padding:6px 10px;color:var(--muted);font-size:11px}
+.pill.good{color:var(--green);border-color:#24634f}
+.pill.warn{color:var(--yellow);border-color:#705c2c}
+.panel{background:linear-gradient(145deg,var(--panel),#101522);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 8px 30px #0003}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#b9c4db;margin:0 0 12px}
+.call{border:1px solid #4a3d75;background:linear-gradient(145deg,#201b36,#111827);padding:17px;border-radius:16px;margin:12px 0}
+.callstate{font-size:24px;font-weight:900;letter-spacing:.4px;margin:5px 0 10px}
+.callstate.no{color:var(--yellow)}
+.callstate.buy{color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.coin{background:var(--panel2);border:1px solid var(--line);padding:12px;border-radius:13px;min-width:0}
+.coinhead{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.price{font-size:19px;font-weight:800;margin:8px 0 5px}
+.muted{color:var(--muted)}
+.small{font-size:11px;color:var(--muted);line-height:1.5}
+.green{color:var(--green)}
+.red{color:var(--red)}
+.yellow{color:var(--yellow)}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.metric{background:var(--panel2);padding:10px;border-radius:11px}
+.metric b{display:block;font-size:17px;margin-top:4px}
+button{background:#7961d9;color:white;border:0;border-radius:10px;padding:11px 14px;font-weight:800;font-size:13px}
+button.secondary{background:#252e43;color:var(--txt)}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}
+input,select{width:100%;background:#0b101b;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:10px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td,th{text-align:left;padding:8px 5px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600}
+.log{max-height:150px;overflow:auto;font-size:11px;color:var(--muted);line-height:1.6}
+a{color:#b5a4ff}
+footer{padding:15px;color:var(--muted);font-size:11px;text-align:center}
+@media(min-width:650px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
 <body>
-<main>
+<header>
+<div class="brand">EYE<span>TRADE</span></div>
+<div class="sub">MULTI-COIN LEAD / LAG • POLYMARKET 15-MINUTE SIGNALS</div>
+</header>
 
-<div class="top">
- <div>
-  <h1>All-to-All Lead-Lag Scanner</h1>
-  <div class="sub">BTC · ETH · SOL · ZEC | Coinbase live trades</div>
- </div>
- <div id="connection" class="pill warn">Connecting...</div>
+<main>
+<div class="statusrow">
+<span id="feed" class="pill warn">PRICE FEED: CONNECTING</span>
+<span id="poly" class="pill warn">POLYMARKET: CHECKING</span>
+<span id="clock" class="pill">--:--:--</span>
 </div>
 
+<section class="call">
+<h2>Live trade call</h2>
+<div id="call" class="callstate no">NO TRADE</div>
+<div id="reason" class="small">Waiting for live prices, a confirmed same-direction lead/lag gap, and verified Polymarket order books.</div>
+<div class="metrics" style="margin-top:14px">
+<div class="metric"><span class="small">ENTRY (ASK)</span><b id="entry">—</b></div>
+<div class="metric"><span class="small">25% GROSS TARGET</span><b id="target">—</b></div>
+<div class="metric"><span class="small">EXIT NOW (BID)</span><b id="exit">—</b></div>
+</div>
+<div class="small" id="contract" style="margin-top:10px">Contract: not verified</div>
+<div class="small" id="callmeta" style="margin-top:4px">No signal is an instruction to trade. Confirm the market and price on Polymarket before acting.</div>
+</section>
+
+<section class="panel">
+<h2>Live coin tape</h2>
 <div class="grid" id="coins"></div>
-
-<section class="panel">
- <div class="row">
-  <h2>Confirmed leaders by timeframe</h2>
-  <span class="small">3 consecutive checks required</span>
- </div>
- <div class="tablewrap">
-  <table>
-   <thead><tr><th>Window</th><th>Leader</th><th>Direction</th><th>Move</th><th>Stable</th></tr></thead>
-   <tbody id="leaders"></tbody>
-  </table>
- </div>
 </section>
 
 <section class="panel">
- <h2>All-coin movement</h2>
- <div class="tablewrap">
-  <table>
-   <thead><tr><th>Coin</th><th>1 sec</th><th>1 min</th><th>15 min</th><th>Last trade</th></tr></thead>
-   <tbody id="returns"></tbody>
-  </table>
- </div>
- <p class="note">Returns stay blank until enough real trade history exists.</p>
+<h2>Lead / lag intelligence</h2>
+<div class="metrics">
+<div class="metric"><span class="small">LEADER</span><b id="leader">—</b></div>
+<div class="metric"><span class="small">LAGGARD</span><b id="laggard">—</b></div>
+<div class="metric"><span class="small">GAP DURATION</span><b id="duration">—</b></div>
+</div>
+<div class="small" id="gapdetail" style="margin-top:10px">Need enough 1-second and 1-minute history to compare.</div>
 </section>
 
 <section class="panel">
- <div class="row">
-  <h2>Possible laggard gaps</h2>
-  <span class="small">Same direction only</span>
- </div>
- <div id="opportunities">Waiting for live history...</div>
+<h2>Market checks</h2>
+<div class="small" id="marketchecks">Checking active 15-minute contracts…</div>
+<div style="margin-top:9px">
+<table>
+<thead><tr><th>COIN</th><th>UP ASK</th><th>DOWN ASK</th><th>BOOK</th></tr></thead>
+<tbody id="books"></tbody>
+</table>
+</div>
 </section>
 
 <section class="panel">
- <h2>Scanner settings</h2>
- <div class="controls">
-  <div><label>Minimum 1-sec move (%)</label><input id="min1" type="number" step="0.001" value="0.025"></div>
-  <div><label>Minimum 1-min move (%)</label><input id="min60" type="number" step="0.001" value="0.08"></div>
-  <div><label>Minimum 15-min move (%)</label><input id="min900" type="number" step="0.001" value="0.20"></div>
-  <div><label>Minimum gap (%)</label><input id="gap" type="number" step="0.001" value="0.04"></div>
-  <button id="reconnect">Reconnect feed</button>
- </div>
- <p class="note">A leader must clear its move threshold and remain the strongest same-direction mover for 3 checks. A laggard must move in the same direction and trail the leader by at least the gap setting.</p>
+<h2>Signal controls</h2>
+<div class="row">
+<div>
+<label class="small">Minimum 1-minute leader move (%)</label>
+<input id="move" type="number" min="0.01" step="0.01" value="0.08">
+</div>
+<div>
+<label class="small">Minimum lead / lag gap (%)</label>
+<input id="gap" type="number" min="0.01" step="0.01" value="0.04">
+</div>
+</div>
+<div class="row" style="margin-top:10px">
+<div>
+<label class="small">Maximum order-book spread</label>
+<input id="spread" type="number" min="0.01" step="0.01" value="0.08">
+</div>
+<div>
+<label class="small">Minimum seconds left in market</label>
+<input id="remaining" type="number" min="30" step="15" value="90">
+</div>
+</div>
+<div class="row" style="margin-top:10px">
+<button id="sound" class="secondary">Enable sound alerts</button>
+<button id="refresh" class="secondary">Refresh markets</button>
+</div>
+<div class="small" style="margin-top:8px">Signals are alerts only. This page does not connect a wallet, place orders, or guarantee that a lagging coin catches up.</div>
 </section>
 
 <section class="panel">
- <h2>Confirmed leader changes</h2>
- <div id="log" class="log">No confirmed changes yet.</div>
+<h2>Signal log</h2>
+<div id="log" class="log">EyeTrade initialized.</div>
 </section>
-
-<p class="note">This scanner measures underlying coin trades only. It does not read Polymarket contract prices, identify contract tokens, place orders, or guarantee a catch-up. Keep this page open; mobile browsers may pause live connections in the background.</p>
-
 </main>
 
+<footer>EyeTrade • Browser-based monitor • Keep this page open for live updates. iPhone may pause connections when Safari is backgrounded.</footer>
+
 <script>
-(() => {
-"use strict";
-
-const PRODUCTS={
- BTC:"BTC-USD",
- ETH:"ETH-USD",
- SOL:"SOL-USD",
- ZEC:"ZEC-USD"
-};
-
-const WINDOWS=[
- {sec:1,label:"1 sec",input:"min1"},
- {sec:60,label:"1 min",input:"min60"},
- {sec:900,label:"15 min",input:"min900"}
-];
-
-const keys=Object.keys(PRODUCTS);
-const history=Object.fromEntries(keys.map(k=>[k,[]]));
-const latest={};
-
-const stable=Object.fromEntries(WINDOWS.map(w=>[
- w.sec,{
-  candidate:null,
-  streak:0,
-  leader:null,
-  since:0,
-  move:null,
-  direction:0
- }
-]));
-
-const gapTimers={};
-const logItems=[];
-
-let socket=null;
-let retry=1000;
-let reconnectTimer=null;
-let lastMessage=0;
-
+(()=>{
+const COINS=['BTC','ETH','SOL','ZEC'];
+const PRODUCTS=['BTC-USD','ETH-USD','SOL-USD','ZEC-USD'];
+const names={BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',ZEC:'Zcash'};
+const state={prices:{},history:{BTC:[],ETH:[],SOL:[],ZEC:[]},books:{},markets:{},socket:null,connected:false,sound:false,lastCall:'',gapSince:0,leader:null,laggard:null,checks:0,lastMarketFetch:0};
 const $=id=>document.getElementById(id);
+const fmt=(v,d=2)=>Number.isFinite(v)?v.toFixed(d):'—';
+const pct=v=>Number.isFinite(v)?(v>=0?'+':'')+v.toFixed(3)+'%':'—';
 
-function setStatus(message,type){
- $("connection").textContent=message;
- $("connection").className="pill "+type;
+function log(s){
+ $('log').innerHTML=(new Date().toLocaleTimeString()+' · '+s+'<br>')+$('log').innerHTML;
 }
-
-function pct(n){
- if(n===null||!Number.isFinite(n))return "—";
- return (n>0?"+":"")+n.toFixed(3)+"%";
-}
-
-function ageText(t){
- if(!t)return "No trade";
- const seconds=(Date.now()-t)/1000;
- return seconds<1?"just now":seconds.toFixed(1)+"s ago";
-}
-
-function addTrade(coin,price,time){
- if(!Number.isFinite(price)||price<=0)return;
-
- const arr=history[coin];
- arr.push({t:time,p:price});
- latest[coin]={p:price,t:time};
-
- const cutoff=time-16*60*1000;
- while(arr.length&&arr[0].t<cutoff)arr.shift();
-}
-
-function returnFor(coin,seconds){
- const arr=history[coin];
- if(arr.length<2)return null;
-
- const now=arr[arr.length-1];
- const target=now.t-seconds*1000;
- let base=null;
-
- for(let i=arr.length-2;i>=0;i--){
-  if(arr[i].t<=target){
-   base=arr[i];
-   break;
-  }
- }
-
- if(!base)return null;
-
- const elapsed=now.t-base.t;
- const tolerance=seconds===1?2500:seconds===60?10000:45000;
-
- if(elapsed<seconds*1000*.75||
-    elapsed>seconds*1000+tolerance)return null;
-
- return ((now.p/base.p)-1)*100;
-}
-
-function threshold(seconds){
- const w=WINDOWS.find(x=>x.sec===seconds);
- return Math.max(0,Number($(w.input).value)||0);
-}
-
-function pickCandidate(seconds){
- const values=keys.map(k=>({
-  k,
-  r:returnFor(k,seconds)
- })).filter(x=>x.r!==null);
-
- if(values.length<2)return null;
-
- const up=values.filter(x=>x.r>0)
-  .sort((a,b)=>b.r-a.r)[0];
-
- const down=values.filter(x=>x.r<0)
-  .sort((a,b)=>a.r-b.r)[0];
-
- let best=null;
-
- if(up&&Math.abs(up.r)>=threshold(seconds)){
-  best={k:up.k,r:up.r,dir:1};
- }
-
- if(down&&Math.abs(down.r)>=threshold(seconds)&&
-    (!best||Math.abs(down.r)>Math.abs(best.r))){
-  best={k:down.k,r:down.r,dir:-1};
- }
-
- return best;
-}
-
-function updateStable(){
- for(const w of WINDOWS){
-  const s=stable[w.sec];
-  const candidate=pickCandidate(w.sec);
-  const id=candidate?candidate.k+":"+candidate.dir:null;
-
-  if(id&&id===s.candidate){
-   s.streak++;
-  }else{
-   s.candidate=id;
-   s.streak=id?1:0;
-  }
-
-  if(id&&s.streak>=3&&
-     (s.leader!==candidate.k||s.direction!==candidate.dir)){
-
-   s.leader=candidate.k;
-   s.direction=candidate.dir;
-   s.since=Date.now();
-   s.move=candidate.r;
-
-   logItems.unshift(
-    `${new Date().toLocaleTimeString()} — ${w.label}: ${candidate.k} confirmed ${candidate.dir===1?"UP":"DOWN"} (${pct(candidate.r)})`
-   );
-
-   logItems.splice(12);
-  }else if(id&&s.leader===candidate.k&&
-           s.direction===candidate.dir){
-   s.move=candidate.r;
-  }
- }
-}
-
-function render(){
- $("coins").innerHTML=keys.map(k=>{
-  const q=latest[k];
-  const r1=returnFor(k,1);
-  const r60=returnFor(k,60);
-  const stale=!q||Date.now()-q.t>5000;
-
-  return `
-   <div class="card">
-    <div class="coin">${k}</div>
-    <div class="price">${q?q.p.toLocaleString(undefined,{maximumFractionDigits:6}):"—"}</div>
-    <div class="small">1 sec: <span class="${r1>0?"good":r1<0?"bad":""}">${pct(r1)}</span></div>
-    <div class="small">1 min: <span class="${r60>0?"good":r60<0?"bad":""}">${pct(r60)}</span></div>
-    <div class="small ${stale?"warn":"good"}">${ageText(q&&q.t)}</div>
-   </div>`;
- }).join("");
-
- $("returns").innerHTML=keys.map(k=>`
-  <tr>
-   <td><b>${k}</b></td>
-   ${WINDOWS.map(w=>{
-    const r=returnFor(k,w.sec);
-    return `<td class="${r>0?"good":r<0?"bad":""}">${pct(r)}</td>`;
-   }).join("")}
-   <td>${ageText(latest[k]&&latest[k].t)}</td>
-  </tr>
- `).join("");
-
- $("leaders").innerHTML=WINDOWS.map(w=>{
-  const s=stable[w.sec];
-  const active=s.candidate===s.leader+":"+s.direction&&s.streak>=3;
-
-  return `
-   <tr>
-    <td>${w.label}</td>
-    <td>${s.leader||"—"}</td>
-    <td>${s.leader?(s.direction===1?"UP":"DOWN"):"—"}</td>
-    <td>${active?pct(s.move):"Not confirmed"}</td>
-    <td>${active?Math.floor((Date.now()-s.since)/1000)+"s":"—"}</td>
-   </tr>`;
- }).join("");
-
- const cards=[];
-
- for(const w of WINDOWS){
-  const s=stable[w.sec];
-
-  if(!s.leader||s.streak<3||
-     s.candidate!==s.leader+":"+s.direction)continue;
-
-  const leaderReturn=returnFor(s.leader,w.sec);
-  if(leaderReturn===null)continue;
-
-  for(const k of keys){
-   if(k===s.leader)continue;
-
-   const followerReturn=returnFor(k,w.sec);
-   if(followerReturn===null||followerReturn*s.direction<0)continue;
-
-   const gap=s.direction*(leaderReturn-followerReturn);
-   const key=w.sec+":"+s.leader+":"+k+":"+s.direction;
-
-   if(gap>=Math.max(0,Number($("gap").value)||0)){
-    if(!gapTimers[key])gapTimers[key]=Date.now();
-
-    cards.push(`
-     <div class="signal">
-      <strong class="warn">${k} may be lagging ${s.leader} · ${w.label}</strong>
-      <div>Leader: ${pct(leaderReturn)} | ${k}: ${pct(followerReturn)} | Gap: <b>${pct(gap)}</b></div>
-      <div class="small">Gap persisted ${(Date.now()-gapTimers[key])/1000|0}s · same direction confirmed</div>
-     </div>
-    `);
-   }else{
-    delete gapTimers[key];
-   }
-  }
- }
-
- $("opportunities").innerHTML=cards.length?
-  cards.join():
-  '<div class="muted">No confirmed same-direction lag gaps right now.</div>';
-
- $("log").innerHTML=logItems.length?
-  logItems.map(x=>`<div>${x}</div>`).join(""):
-  "No confirmed changes yet.";
+function pill(id,text,good){
+ $(id).textContent=text;
+ $(id).className='pill '+(good?'good':'warn');
 }
 
 function connect(){
- clearTimeout(reconnectTimer);
-
- if(socket){
-  try{
-   socket.onclose=null;
-   socket.close();
-  }catch(e){}
- }
-
- setStatus("Connecting...","warn");
-
- socket=new WebSocket("wss://ws-feed.exchange.coinbase.com");
-
- socket.onopen=()=>{
-  retry=1000;
-  setStatus("Live · Coinbase connected","good");
-
-  socket.send(JSON.stringify({
-   type:"subscribe",
-   product_ids:Object.values(PRODUCTS),
-   channels:["matches"]
-  }));
- };
-
- socket.onmessage=e=>{
-  lastMessage=Date.now();
-
-  let message;
-  try{
-   message=JSON.parse(e.data);
-  }catch(err){
-   return;
-  }
-
-  if(message.type==="match"&&message.product_id){
-   const coin=keys.find(k=>PRODUCTS[k]===message.product_id);
-
-   if(coin){
-    addTrade(
-     coin,
-     Number(message.price),
-     Date.parse(message.time)||Date.now()
-    );
+ try{
+  if(state.socket)state.socket.close();
+  const ws=new WebSocket('wss://ws-feed.exchange.coinbase.com');
+  state.socket=ws;
+  ws.onopen=()=>{
+   state.connected=true;
+   pill('feed','PRICE FEED: LIVE',true);
+   ws.send(JSON.stringify({type:'subscribe',product_ids:PRODUCTS,channels:['matches']}));
+  };
+  ws.onmessage=e=>{
+   const m=JSON.parse(e.data);
+   if(m.type==='match'&&m.product_id&&m.price){
+    const c=m.product_id.split('-')[0],p=Number(m.price),t=Date.now();
+    if(!state.history[c])return;
+    state.prices[c]=p;
+    const h=state.history[c];
+    h.push({t,p});
+    while(h.length&&t-h[0].t>17*60*1000)h.shift();
    }
-  }
-
-  if(message.type==="error"){
-   setStatus("Feed error: "+(message.message||"check products"),"bad");
-  }
- };
-
- socket.onerror=()=>{
-  setStatus("Connection issue · retrying","warn");
- };
-
- socket.onclose=()=>{
-  setStatus("Disconnected · reconnecting","warn");
-
-  reconnectTimer=setTimeout(connect,retry);
-  retry=Math.min(retry*2,15000);
- };
+  };
+  ws.onerror=()=>{
+   state.connected=false;
+   pill('feed','PRICE FEED: ERROR',false);
+  };
+  ws.onclose=()=>{
+   state.connected=false;
+   pill('feed','PRICE FEED: RECONNECTING',false);
+   setTimeout(connect,3000);
+  };
+ }catch(e){
+  pill('feed','PRICE FEED: ERROR',false);
+  setTimeout(connect,5000);
+ }
 }
 
-setInterval(()=>{
- updateStable();
- render();
-
- if(lastMessage&&Date.now()-lastMessage>15000&&
-    socket&&socket.readyState===1){
-  setStatus("No recent trades · connection open","warn");
+function ret(c,secs){
+ const h=state.history[c],now=Date.now();
+ if(!h||h.length<2)return null;
+ const latest=h[h.length-1];
+ let base=null;
+ for(let i=h.length-2;i>=0;i--){
+  if(now-h[i].t>=secs*1000){base=h[i];break}
  }
-},1000);
+ if(!base||now-base.t>secs*1600)return null;
+ return (latest.p/base.p-1)*100;
+}
 
-$("reconnect").addEventListener("click",connect);
+function currentSignal(){
+ const rows=COINS.map(c=>({c,r1:ret(c,1),r60:ret(c,60),r900:ret(c,900)}));
+ const ready=rows.filter(x=>x.r60!==null);
+ if(ready.length<3)return {rows,ok:false,why:'Waiting for at least 60 seconds of usable price history.'};
 
-document.addEventListener("visibilitychange",()=>{
- if(!document.hidden&&(!socket||socket.readyState!==1)){
-  connect();
+ const leader=ready.slice().sort((a,b)=>Math.abs(b.r60)-Math.abs(a.r60))[0];
+ if(Math.abs(leader.r60)<Number($('move').value))return {rows,ok:false,why:'No coin has crossed the minimum 1-minute move threshold.'};
+
+ const same=ready.filter(x=>x.c!==leader.c&&Math.sign(x.r60)===Math.sign(leader.r60));
+ if(!same.length)return {rows,ok:false,why:'Coins are not confirming the leader direction.'};
+
+ const lag=same.slice().sort((a,b)=>Math.abs(a.r60)-Math.abs(b.r60))[0];
+ const gap=Math.abs(leader.r60)-Math.abs(lag.r60);
+ if(gap<Number($('gap').value))return {rows,ok:false,why:'Leader/laggard gap is below the set threshold.'};
+
+ if(!state.gapSince||state.leader!==leader.c||state.laggard!==lag.c){
+  state.gapSince=Date.now();
+  state.leader=leader.c;
+  state.laggard=lag.c;
+ }
+ return {rows,ok:true,leader,lag,gap,dir:Math.sign(leader.r60)>0?'UP':'DOWN',duration:(Date.now()-state.gapSince)/1000,why:`${leader.c} is moving ${leader.r60>0?'up':'down'} faster than ${lag.c}; waiting for verified ${lag.c} ${Math.sign(leader.r60)>0?'UP':'DOWN'} contract liquidity.`};
+}
+
+function parseArray(x){
+ if(Array.isArray(x))return x;
+ if(typeof x==='string'){try{return JSON.parse(x)}catch{}}
+ return [];
+}
+
+async function fetchMarket(c){
+ const now=Math.floor(Date.now()/1000);
+ const start=Math.floor(now/900)*900;
+ const slug=c.toLowerCase()+'-updown-15m-'+start;
+ const r=await fetch('https://gamma-api.polymarket.com/events/slug/'+encodeURIComponent(slug),{cache:'no-store'});
+ if(!r.ok)throw Error('Gamma '+r.status);
+
+ const event=await r.json(),markets=event.markets||[];
+ const m=markets.find(x=>x.active&&!x.closed&&!x.archived&&x.enableOrderBook&&x.acceptingOrders)||markets.find(x=>x.active&&!x.closed&&!x.archived);
+ if(!m)throw Error('No active tradable market in event');
+
+ const outcomes=parseArray(m.outcomes);
+ const ids=m.version==='v2'?parseArray(m.positionIds):parseArray(m.clobTokenIds);
+ if(!ids.length||outcomes.length!==ids.length)throw Error('Outcome IDs unavailable or unsupported');
+
+ const up=outcomes.findIndex(x=>String(x).toLowerCase()==='up');
+ const down=outcomes.findIndex(x=>String(x).toLowerCase()==='down');
+ if(up<0||down<0)throw Error('Could not verify UP/DOWN outcome labels');
+
+ const asset={up:ids[up],down:ids[down]};
+ if(!asset.up||!asset.down)throw Error('Missing UP/DOWN token IDs');
+
+ const valid=m.active&&!m.closed&&!m.archived&&m.acceptingOrders&&m.enableOrderBook&&(!m.umaResolutionStatus||m.umaResolutionStatus==='initialized');
+ if(!valid)throw Error('Market is not accepting orders');
+
+ return {coin:c,slug,eventTitle:event.title||'',question:m.question||event.title||'',url:'https://polymarket.com/event/'+slug,asset,version:m.version||'v1',end:start+900,market:m};
+}
+
+async function book(token){
+ const r=await fetch('https://clob.polymarket.com/book?token_id='+encodeURIComponent(token),{cache:'no-store'});
+ if(!r.ok)throw Error('CLOB '+r.status);
+ const b=await r.json();
+ const bids=(b.bids||[]).map(x=>({p:Number(x.price),s:Number(x.size)})).filter(x=>x.p>0&&x.s>0);
+ const asks=(b.asks||[]).map(x=>({p:Number(x.price),s:Number(x.size)})).filter(x=>x.p>0&&x.s>0);
+ const bid=bids.length?Math.max(...bids.map(x=>x.p)):null;
+ const ask=asks.length?Math.min(...asks.map(x=>x.p)):null;
+ return {bid,ask,spread:bid!==null&&ask!==null?ask-bid:null,bidSize:bid===null?0:bids.filter(x=>x.p===bid).reduce((a,x)=>a+x.s,0),askSize:ask===null?0:asks.filter(x=>x.p===ask).reduce((a,x)=>a+x.s,0),timestamp:Number(b.timestamp)||0};
+}
+
+async function refreshMarkets(){
+ pill('poly','POLYMARKET: CHECKING',false);
+ $('marketchecks').textContent='Resolving current 15-minute events and order books…';
+
+ const now=Date.now();
+ const results=await Promise.all(COINS.map(async c=>{
+  try{
+   const m=await fetchMarket(c);
+   const [up,down]=await Promise.all([book(m.asset.up),book(m.asset.down)]);
+   state.markets[c]=m;
+   state.books[c]={up,down,at:Date.now()};
+   return {c,ok:true};
+  }catch(e){
+   delete state.markets[c];
+   delete state.books[c];
+   return {c,ok:false,error:e.message};
+  }
+ }));
+
+ const ok=results.filter(x=>x.ok).length;
+ pill('poly',`POLYMARKET: ${ok}/4 VERIFIED`,ok===4);
+ $('marketchecks').textContent=results.map(x=>x.ok?`${x.c}: verified active 15m market + both order books`:`${x.c}: unavailable — ${x.error}`).join(' • ');
+
+ $('books').innerHTML=COINS.map(c=>{
+  const b=state.books[c];
+  return `<tr><td>${c}</td><td>${b&&b.up.ask!==null?fmt(b.up.ask,3):'—'}</td><td>${b&&b.down.ask!==null?fmt(b.down.ask,3):'—'}</td><td>${b?'LIVE':'UNVERIFIED'}</td></tr>`;
+ }).join('');
+
+ state.lastMarketFetch=now;
+}
+
+function render(){
+ const sig=currentSignal(),now=Date.now();
+ $('clock').textContent=new Date().toLocaleTimeString();
+ pill('feed',state.connected?'PRICE FEED: LIVE':'PRICE FEED: OFFLINE',state.connected);
+
+ $('coins').innerHTML=COINS.map(c=>{
+  const p=state.prices[c],r1=ret(c,1),r60=ret(c,60),r900=ret(c,900);
+  return `<div class="coin"><div class="coinhead"><span>${c}</span><span class="small">${names[c]}</span></div><div class="price">${p?'$'+p.toLocaleString('en-US',{maximumFractionDigits:4}):'Waiting…'}</div><div class="small">1s <b class="${r1>=0?'green':'red'}">${pct(r1)}</b></div><div class="small">1m <b class="${r60>=0?'green':'red'}">${pct(r60)}</b></div><div class="small">15m <b class="${r900>=0?'green':'red'}">${pct(r900)}</b></div></div>`;
+ }).join('');
+
+ $('leader').textContent=sig.ok?sig.leader.c:'—';
+ $('laggard').textContent=sig.ok?sig.lag.c:'—';
+ $('duration').textContent=sig.ok?Math.floor(sig.duration)+'s':'—';
+ $('gapdetail').textContent=sig.ok?`${sig.leader.c} 1m ${pct(sig.leader.r60)} vs ${sig.lag.c} 1m ${pct(sig.lag.r60)} • gap ${fmt(sig.gap,3)} percentage points • same direction ${sig.dir}`:sig.why;
+
+ const m=sig.ok?state.markets[sig.lag.c]:null;
+ const b=sig.ok?state.books[sig.lag.c]:null;
+ const dir=sig.ok?sig.dir.toLowerCase():null;
+ const ob=b&&dir?b[dir]:null;
+
+ let reason=sig.why,can=false,entry=null,target=null,exit=null;
+
+ if(sig.ok){
+  const remaining=m?m.end/1e3-now/1000:0;
+  if(!m||!b)reason='NO TRADE: Matching active Polymarket contract or live order book is not verified.';
+  else if(!ob||ob.ask===null||ob.bid===null)reason='NO TRADE: Missing best ask or best bid; no executable two-sided market.';
+  else if(ob.spread>Number($('spread').value))reason=`NO TRADE: ${sig.lag.c} ${sig.dir} spread ${fmt(ob.spread,3)} exceeds your limit.`;
+  else if(ob.askSize<1)reason='NO TRADE: Best ask has less than 1 share available.';
+  else if(remaining<Number($('remaining').value))reason='NO TRADE: Too close to the 15-minute market expiry.';
+  else if(sig.duration<3)reason='NO TRADE: Lead/lag gap has not persisted for at least 3 seconds.';
+  else{
+   can=true;
+   entry=ob.ask;
+   target=entry*1.25;
+   exit=ob.bid;
+   reason=`BUY ${sig.lag.c} ${sig.dir} is eligible: same-direction leader/laggard gap persisted ${Math.floor(sig.duration)}s; live contract and order book verified. Check the displayed spread and liquidity before acting.`;
+  }
+ }
+
+ if(can){
+  $('call').textContent=`BUY ${sig.lag.c} ${sig.dir}`;
+  $('call').className='callstate buy';
+  $('entry').textContent=fmt(entry,3);
+  $('target').textContent=fmt(target,3);
+  $('exit').textContent=fmt(exit,3);
+  $('contract').innerHTML=`<a href="${m.url}" target="_blank" rel="noopener">Open verified ${sig.lag.c} 15-minute market ↗</a> • ${m.question}`;
+  $('callmeta').textContent=`Leader: ${sig.leader.c} • Gap: ${fmt(sig.gap,3)} pts • Best ask size: ${fmt(ob.askSize,2)} • Spread: ${fmt(ob.spread,3)} • Target is 25% gross before fees/slippage.`;
+  const key=sig.lag.c+sig.dir+m.slug;
+  if(key!==state.lastCall){
+   state.lastCall=key;
+   log('ELIGIBLE: BUY '+sig.lag.c+' '+sig.dir+' at ask '+fmt(entry,3));
+   if(state.sound)beep();
+  }
+ }else{
+  $('call').textContent='NO TRADE';
+  $('call').className='callstate no';
+  $('entry').textContent='—';
+  $('target').textContent='—';
+  $('exit').textContent='—';
+  $('contract').textContent='Contract: no verified eligible entry';
+  $('callmeta').textContent='A signal can disappear quickly. Verify live price and market status in Polymarket.';
+ }
+ $('reason').textContent=reason;
+}
+
+let audio=null;
+function beep(){
+ try{
+  audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+  const o=audio.createOscillator(),g=audio.createGain();
+  o.connect(g);g.connect(audio.destination);
+  o.frequency.value=880;g.gain.value=.08;
+  o.start();o.stop(audio.currentTime+.16);
+ }catch{}
+}
+
+$('sound').onclick=()=>{
+ state.sound=!state.sound;
+ $('sound').textContent=state.sound?'Sound alerts: ON':'Enable sound alerts';
+ if(state.sound)beep();
+};
+$('refresh').onclick=refreshMarkets;
+
+let timer=null;
+function start(){
+ if(timer)clearInterval(timer);
+ timer=setInterval(()=>{
+  render();
+  if(Date.now()-state.lastMarketFetch>12000)refreshMarkets();
+ },500);
+}
+
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden){
+  if(!state.connected)connect();
+  refreshMarkets();
  }
 });
-
-window.addEventListener("online",()=>{
- if(!socket||socket.readyState!==1)connect();
+window.addEventListener('online',()=>{
+ if(!state.connected)connect();
+ refreshMarkets();
 });
 
 connect();
-render();
-
+refreshMarkets();
+start();
 })();
 </script>
 </body>
