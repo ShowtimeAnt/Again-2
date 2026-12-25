@@ -1,119 +1,303 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>EyeTrade V11 — Live Lead-Lag Scanner</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EyeTrade V12 — Live Lag-Coin Catch-Up Scanner</title>
 <style>
 :root{--bg:#080b12;--panel:#121827;--panel2:#192235;--line:#293650;--txt:#eef3ff;--muted:#91a0b8;--green:#39d6a0;--red:#ff687f;--gold:#f2c66d;--purple:#a18bff}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(150deg,#11172a,#080b12 60%);color:var(--txt);font:14px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(150deg,#11172a,#080b12 60%);color:var(--txt);font:14px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif}
 header{padding:20px 16px 14px;background:#0a0e18ee;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
-.brand{font-size:27px;font-weight:950;letter-spacing:1.8px}.brand span{color:var(--purple)}.sub{font-size:11px;color:var(--muted);margin-top:4px}
-main{max-width:1000px;margin:auto;padding:13px}.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}.chip{font-size:10px;border:1px solid var(--line);border-radius:30px;padding:6px 9px;color:var(--muted)}.chip.ok{color:var(--green);border-color:#27684f}.chip.bad{color:var(--gold);border-color:#6c572c}
+.brand{font-size:27px;font-weight:950;letter-spacing:1.8px}.brand span{color:var(--purple)}
+.sub{font-size:11px;color:var(--muted);margin-top:4px}
+main{max-width:1000px;margin:auto;padding:13px}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.chip{font-size:10px;border:1px solid var(--line);border-radius:30px;padding:6px 9px;color:var(--muted)}
+.chip.ok{color:var(--green);border-color:#27684f}.chip.bad{color:var(--gold);border-color:#6c572c}
 .panel{background:linear-gradient(145deg,var(--panel),#101522);border:1px solid var(--line);border-radius:15px;padding:14px;margin:12px 0}
 h2{font-size:12px;letter-spacing:1.2px;color:#b8c5dc;margin:0 0 12px;text-transform:uppercase}
 .call{background:linear-gradient(140deg,#211d39,#111827);border:1px solid #4a3c76;border-radius:16px;padding:16px;margin:12px 0}
-.callbig{font-size:25px;font-weight:950;margin:4px 0 8px;color:var(--gold)}.callbig.buy{color:var(--green)}
-.small{font-size:11px;line-height:1.5;color:var(--muted)}.muted{color:var(--muted)}.green{color:var(--green)}.red{color:var(--red)}.gold{color:var(--gold)}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.coin{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px;min-width:0}.coinhead{display:flex;justify-content:space-between;font-weight:850}.big{font-size:20px;font-weight:900;margin:8px 0 4px}
-.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.metric{background:var(--panel2);border-radius:10px;padding:10px}.metric b{display:block;font-size:17px;margin-top:4px}
-.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:0}button{border:0;border-radius:9px;padding:11px 12px;background:#7964db;color:white;font-weight:800}button.secondary{background:#273149;color:var(--txt)}
+.callbig{font-size:25px;font-weight:950;margin:4px 0 8px;color:var(--gold)}
+.callbig.buy{color:var(--green)}
+.small{font-size:11px;line-height:1.5;color:var(--muted)}
+.green{color:var(--green)}.red{color:var(--red)}.gold{color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.coin{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px;min-width:0}
+.coinhead{display:flex;justify-content:space-between;font-weight:850}
+.big{font-size:20px;font-weight:900;margin:8px 0 4px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.metric{background:var(--panel2);border-radius:10px;padding:10px}
+.metric b{display:block;font-size:17px;margin-top:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1;min-width:0}
+button{border:0;border-radius:9px;padding:11px 12px;background:#7964db;color:white;font-weight:800}
+button.secondary{background:#273149;color:var(--txt)}
 input{width:100%;background:#0a101c;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:5px}
-table{width:100%;border-collapse:collapse;font-size:11px}td,th{text-align:left;padding:8px 5px;border-bottom:1px solid var(--line)}th{color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:11px}
+td,th{text-align:left;padding:8px 5px;border-bottom:1px solid var(--line)}
+th{color:var(--muted)}
 .log{max-height:180px;overflow:auto;font-size:11px;line-height:1.7;color:var(--muted)}
-a{color:#b6a5ff}footer{text-align:center;padding:14px;color:var(--muted);font-size:10px}
+a{color:#b6a5ff}
+footer{text-align:center;padding:14px;color:var(--muted);font-size:10px}
 @media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-</style></head>
+</style>
+</head>
 <body>
-<header><div class="brand">EYE<span>TRADE</span></div><div class="sub">V11 • LIVE LEAD-LAG • BTC / ETH / SOL / ZEC</div></header>
+<header>
+<div class="brand">EYE<span>TRADE</span></div>
+<div class="sub">V12 • LIVE LAG-COIN CATCH-UP • BTC / ETH / SOL / ZEC</div>
+</header>
+
 <main>
-<div class="chips"><span id="coinfeed" class="chip bad">COIN FEED: CONNECTING</span><span id="polyfeed" class="chip bad">POLYMARKET: DISCOVERING</span><span id="wsfeed" class="chip bad">CONTRACT STREAM: OFFLINE</span><span id="clock" class="chip">--:--:--</span></div>
+<div class="chips">
+<span id="coinfeed" class="chip bad">COIN FEED: CONNECTING</span>
+<span id="polyfeed" class="chip bad">POLYMARKET: DISCOVERING</span>
+<span id="wsfeed" class="chip bad">CONTRACT STREAM: OFFLINE</span>
+<span id="clock" class="chip">--:--:--</span>
+</div>
 
 <section class="call">
-<h2>Live trade call</h2><div id="call" class="callbig">NO TRADE</div>
-<div id="why" class="small">Learning pair timing. A lag is only a candidate until repeated follow-through is measured.</div>
+<h2>Live trade call</h2>
+<div id="call" class="callbig">NO TRADE</div>
+<div id="why" class="small">Waiting for a BTC impulse. The scanner finds the coin that is behind, then waits for it to start catching up.</div>
 <div class="metrics" style="margin-top:12px">
 <div class="metric"><span class="small">LEADER → FOLLOWER</span><b id="pair">—</b></div>
 <div class="metric"><span class="small">OBSERVED DELAY</span><b id="delay">—</b></div>
 <div class="metric"><span class="small">FOLLOW RATE</span><b id="rate">—</b></div>
 </div>
-<div class="small" id="tradeprice" style="margin-top:10px">Contract quotes and trades are monitored separately. No entry recommendation until fresh books and enough completed pair samples exist.</div>
+<div class="small" id="tradeprice" style="margin-top:10px">Lag detection uses underlying coin percentage moves. Polymarket books are used only to estimate a paper entry and exit.</div>
 </section>
 
-<section class="panel"><h2>Coin movement — reference feed</h2><div class="grid" id="coins"></div><div class="small" style="margin-top:9px">Underlying Coinbase ticker feeds are freshness-checked per coin. Contract quote updates, not only last trades, feed the lead-lag timing lab.</div></section>
+<section class="panel">
+<h2>Live coin movement — BTC leads</h2>
+<div class="grid" id="coins"></div>
+<div class="small" style="margin-top:9px">BTC is the reference leader. ETH, SOL, and ZEC are compared by percentage movement over the same lookback window.</div>
+</section>
 
-<section class="panel"><h2>Polymarket contract tape</h2><div class="small" id="discovery">Searching for current 15-minute Up/Down markets…</div><div style="overflow-x:auto;margin-top:8px"><table><thead><tr><th>COIN</th><th>UP</th><th>DOWN</th><th>UP 1M Δ</th><th>MARKET</th></tr></thead><tbody id="contracts"></tbody></table></div></section>
+<section class="panel">
+<h2>Polymarket contract tape</h2>
+<div class="small" id="discovery">Searching for current 15-minute Up/Down markets…</div>
+<div style="overflow-x:auto;margin-top:8px">
+<table>
+<thead><tr><th>COIN</th><th>UP</th><th>DOWN</th><th>UP 1M Δ</th><th>MARKET</th></tr></thead>
+<tbody id="contracts"></tbody>
+</table>
+</div>
+</section>
 
-<section class="panel"><h2>Trade performance</h2>
-<div class="metrics"><div class="metric"><span class="small">WINS</span><b id="wins" class="green">0</b></div><div class="metric"><span class="small">LOSSES</span><b id="losses" class="red">0</b></div><div class="metric"><span class="small">WIN RATE</span><b id="winrate">—</b></div></div>
+<section class="panel">
+<h2>Trade performance</h2>
+<div class="metrics">
+<div class="metric"><span class="small">WINS</span><b id="wins" class="green">0</b></div>
+<div class="metric"><span class="small">LOSSES</span><b id="losses" class="red">0</b></div>
+<div class="metric"><span class="small">WIN RATE</span><b id="winrate">—</b></div>
+</div>
 <div class="small" id="risknote" style="margin-top:9px">Paper tracking only • target +30% • planned stop −10% • maximum 3 entries per 15-minute window.</div>
-<div style="overflow-x:auto;margin-top:8px"><table><thead><tr><th>COIN / SIDE</th><th>ENTRY</th><th>LIVE BID</th><th>TARGET</th><th>STOP</th><th>RESULT / STATUS</th></tr></thead><tbody id="trades"><tr><td colspan="6">No tracked entries yet.</td></tr></tbody></table></div>
+<div style="overflow-x:auto;margin-top:8px">
+<table>
+<thead><tr><th>COIN / SIDE</th><th>ENTRY</th><th>LIVE BID</th><th>TARGET</th><th>STOP</th><th>RESULT / STATUS</th></tr></thead>
+<tbody id="trades"><tr><td colspan="6">No tracked entries yet.</td></tr></tbody>
+</table>
+</div>
 </section>
 
-<section class="panel"><h2>12-pair timing lab</h2><div class="small">A pair is measured in both directions. Each leader impulse counts as one sample; matching follower movement within the lag window counts as a follow. Missing follow-through counts as a non-follow.</div><div style="overflow-x:auto;margin-top:8px"><table><thead><tr><th>LEADER</th><th>FOLLOWER</th><th>AVG DELAY</th><th>FOLLOW-THROUGH</th><th>SAMPLES</th></tr></thead><tbody id="pairs"></tbody></table></div></section>
+<section class="panel">
+<h2>BTC lag / catch-up history</h2>
+<div class="small">Each row records a BTC impulse, the lagging coin, and whether that coin later closed part of the gap while BTC held direction.</div>
+<div style="overflow-x:auto;margin-top:8px">
+<table>
+<thead><tr><th>BTC MOVE</th><th>LAG COIN</th><th>GAP</th><th>RESULT</th><th>TIME</th></tr></thead>
+<tbody id="pairs"></tbody>
+</table>
+</div>
+</section>
 
-<section class="panel"><h2>Learning settings</h2><div class="row">
-<div><label class="small">Impulse threshold (contract cents)</label><input id="impulse" type="number" min="2" max="40" value="8"></div>
-<div><label class="small">Max lag window (seconds)</label><input id="window" type="number" min="2" max="60" value="15"></div>
-<div><label class="small">Min pair samples before eligible</label><input id="samples" type="number" min="3" max="30" value="5"></div>
+<section class="panel">
+<h2>Scanner settings</h2>
+<div class="row">
+<div><label class="small">BTC impulse trigger (%)</label><input id="impulse" type="number" min="0.02" max="2" step="0.01" value="0.08"></div>
+<div><label class="small">Minimum lag gap (%)</label><input id="minGap" type="number" min="0.01" max="1" step="0.01" value="0.04"></div>
+<div><label class="small">Lookback (seconds)</label><input id="lookback" type="number" min="3" max="60" value="10"></div>
+<div><label class="small">Gap closure to confirm (%)</label><input id="catchup" type="number" min="10" max="90" value="35"></div>
+<div><label class="small">Max catch-up wait (seconds)</label><input id="window" type="number" min="3" max="90" value="30"></div>
 <div><label class="small">Profit target (%)</label><input id="targetPct" type="number" min="5" max="100" value="30"></div>
 <div><label class="small">Planned stop (%)</label><input id="stopPct" type="number" min="3" max="50" value="10"></div>
 <div><label class="small">Max entries / 15m</label><input id="maxEntries" type="number" min="1" max="5" value="3"></div>
-</div><div class="row" style="margin-top:10px"><button id="sound" class="secondary">Enable alerts</button><button id="refresh" class="secondary">Refresh markets</button></div><div class="small" style="margin-top:8px">Alerts and paper tracking only — no wallet connection or auto-orders. Target/stop use observed best bids, not guaranteed fills. Returns are gross before fees and slippage. These settings must be tested; they do not establish a profitable edge.</div></section>
+</div>
+<div class="row" style="margin-top:10px">
+<button id="sound" class="secondary">Enable alerts</button>
+<button id="refresh" class="secondary">Refresh markets</button>
+</div>
+<div class="small" style="margin-top:8px">Paper alerts only. No wallet connection or auto-orders. A lagging coin is not guaranteed to catch up. Contract targets use observed bids and exclude fees/slippage.</div>
+</section>
 
-<section class="panel"><h2>Event log</h2><div id="log" class="log">EyeTrade V11 initialized. Paper trading only; waiting for live data.</div></section>
+<section class="panel">
+<h2>Event log</h2>
+<div id="log" class="log">EyeTrade V12 initialized. BTC impulse → lagging coin → catch-up confirmation. Paper trading only.</div>
+</section>
 </main>
-<footer>EyeTrade V11 • Keep the browser open. iOS may suspend live connections while Safari is in the background.</footer>
+
+<footer>EyeTrade V12 • Keep the browser open. iOS may suspend live connections while Safari is in the background.</footer>
 
 <script>
 (()=>{
 'use strict';
-const COINS=['BTC','ETH','SOL','ZEC'], PRODUCTS=COINS.map(x=>x+'-USD');
+
+const COINS=['BTC','ETH','SOL','ZEC'];
+const PRODUCTS=COINS.map(x=>x+'-USD');
 const LABEL={BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',ZEC:'Zcash'};
-const S={coinHist:Object.fromEntries(COINS.map(c=>[c,[]])),coinPrice:{},coinSeen:{},markets:{},tokenMap:{},contractHist:{},books:{},pairStats:{},pending:{},trades:[],entered:{},entryCounts:{},socket:null,coinWS:null,coinLive:false,polyLive:false,polyIds:[],sound:false,lastRefresh:0,lastAlert:'',discovering:false,coinReconnectTimer:null,polyReconnectTimer:null,lastCoinReset:0,coinConnectedAt:0};
-const $=x=>document.getElementById(x),now=()=>Date.now();
-const num=x=>Number.isFinite(x)?x:null,fmt=(x,d=1)=>Number.isFinite(x)?x.toFixed(d):'—';
+
+const S={
+ coinHist:Object.fromEntries(COINS.map(c=>[c,[]])),
+ coinPrice:{},coinSeen:{},markets:{},tokenMap:{},
+ contractHist:{},books:{},pairStats:{},pending:{},
+ activeSignals:{},signalLog:[],trades:[],entered:{},
+ entryCounts:{},socket:null,coinWS:null,coinLive:false,
+ polyLive:false,polyIds:[],sound:false,lastRefresh:0,
+ lastAlert:'',discovering:false,lastCoinReset:0,coinConnectedAt:0
+};
+
+const $=x=>document.getElementById(x);
+const fmt=(x,d=1)=>Number.isFinite(x)?x.toFixed(d):'—';
 const pct=x=>Number.isFinite(x)?(x>=0?'+':'')+x.toFixed(2)+'%':'—';
 
-function log(s){$('log').innerHTML=new Date().toLocaleTimeString()+' · '+s+'<br>'+$('log').innerHTML}
-function chip(id,t,ok){$(id).textContent=t;$(id).className='chip '+(ok?'ok':'bad')}
-function pairKey(a,b){return a+'>'+b}
-function ensureStats(){for(const a of COINS)for(const b of COINS)if(a!==b){const k=pairKey(a,b);if(!S.pairStats[k])S.pairStats[k]={samples:0,follow:0,delays:[],pending:[]}}}
-ensureStats();
+function log(s){
+ $('log').innerHTML=new Date().toLocaleTimeString()+' · '+s+'<br>'+$('log').innerHTML;
+}
+function chip(id,t,ok){
+ $(id).textContent=t;
+ $(id).className='chip '+(ok?'ok':'bad');
+}
 
 function connectCoins(){
  try{
   if(S.coinWS)S.coinWS.close();
-  const w=new WebSocket('wss://ws-feed.exchange.coinbase.com');S.coinWS=w;
-  w.onopen=()=>{S.coinLive=true;S.coinConnectedAt=Date.now();chip('coinfeed','COIN FEED: LIVE',true);w.send(JSON.stringify({type:'subscribe',product_ids:PRODUCTS,channels:['ticker']}));};
-  w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.type!=='ticker'||!m.product_id||!m.price)return;const c=m.product_id.split('-')[0],p=Number(m.price),t=Date.now();if(!S.coinHist[c])return;S.coinPrice[c]=p;S.coinSeen[c]=t;const h=S.coinHist[c];h.push({t,p});while(h.length&&t-h[0].t>16*60*1000)h.shift();};
-  w.onerror=()=>{if(S.coinWS===w){S.coinLive=false;chip('coinfeed','COIN FEED: ERROR',false)}};
-  w.onclose=()=>{if(S.coinWS===w){S.coinLive=false;chip('coinfeed','COIN FEED: RECONNECTING',false);setTimeout(connectCoins,3000)}};
- }catch(e){setTimeout(connectCoins,5000)}
+  const w=new WebSocket('wss://ws-feed.exchange.coinbase.com');
+  S.coinWS=w;
+
+  w.onopen=()=>{
+   S.coinLive=true;
+   S.coinConnectedAt=Date.now();
+   chip('coinfeed','COIN FEED: LIVE',true);
+   w.send(JSON.stringify({
+    type:'subscribe',
+    product_ids:PRODUCTS,
+    channels:['ticker']
+   }));
+  };
+
+  w.onmessage=e=>{
+   let m;
+   try{m=JSON.parse(e.data)}catch{return}
+   if(m.type!=='ticker'||!m.product_id||!m.price)return;
+
+   const c=m.product_id.split('-')[0];
+   const p=Number(m.price);
+   const t=Date.now();
+   if(!S.coinHist[c])return;
+
+   S.coinPrice[c]=p;
+   S.coinSeen[c]=t;
+
+   const h=S.coinHist[c];
+   h.push({t,p});
+   while(h.length&&t-h[0].t>16*60*1000)h.shift();
+
+   if(c!=='BTC')evaluateLeadLag(t);
+  };
+
+  w.onerror=()=>{
+   if(S.coinWS===w){
+    S.coinLive=false;
+    chip('coinfeed','COIN FEED: ERROR',false);
+   }
+  };
+
+  w.onclose=()=>{
+   if(S.coinWS===w){
+    S.coinLive=false;
+    chip('coinfeed','COIN FEED: RECONNECTING',false);
+    setTimeout(connectCoins,3000);
+   }
+  };
+ }catch(e){
+  setTimeout(connectCoins,5000);
+ }
 }
 
 function checkCoinFreshness(){
  if(!S.coinLive||Date.now()-S.lastCoinReset<30000)return;
- const nowMs=Date.now();
- const stale=COINS.filter(c=>S.coinSeen[c]?nowMs-S.coinSeen[c]>30000:nowMs-S.coinConnectedAt>30000);
- if(stale.length){S.lastCoinReset=nowMs;log('Coin feed stale for '+stale.join(', ')+'. Reconnecting Coinbase ticker stream.');try{S.coinWS&&S.coinWS.close()}catch{} }
+
+ const t=Date.now();
+ const stale=COINS.filter(c=>
+  S.coinSeen[c]?t-S.coinSeen[c]>30000:t-S.coinConnectedAt>30000
+ );
+
+ if(stale.length){
+  S.lastCoinReset=t;
+  log('Coin feed stale for '+stale.join(', ')+'. Reconnecting Coinbase ticker stream.');
+  try{S.coinWS&&S.coinWS.close()}catch{}
+ }
 }
 
-function coinRet(c,secs){const h=S.coinHist[c];if(!h||h.length<2)return null;const t=Date.now(),last=h[h.length-1];let base=null;for(let i=h.length-2;i>=0;i--)if(t-h[i].t>=secs*1000){base=h[i];break}return base&&t-base.t<secs*1800?(last.p/base.p-1)*100:null}
-function parseArr(x){if(Array.isArray(x))return x;if(typeof x==='string'){try{return JSON.parse(x)}catch{}}return []}
+function coinRet(c,secs){
+ const h=S.coinHist[c];
+ if(!h||h.length<2)return null;
+
+ const t=Date.now();
+ const last=h[h.length-1];
+ let base=null;
+
+ for(let i=h.length-2;i>=0;i--){
+  if(t-h[i].t>=secs*1000){base=h[i];break}
+ }
+
+ return base&&t-base.t<secs*1800?(last.p/base.p-1)*100:null;
+}
+
+function priceAt(c,lookbackMs,nowMs){
+ const h=S.coinHist[c];
+ if(!h||h.length<2)return null;
+
+ let base=null;
+ for(let i=h.length-2;i>=0;i--){
+  if(nowMs-h[i].t>=lookbackMs){base=h[i];break}
+ }
+
+ const last=h[h.length-1];
+ if(!base||nowMs-last.t>5000)return null;
+
+ return {
+  ret:(last.p/base.p-1)*100,
+  base:base.p,
+  last:last.p
+ };
+}
+
+function parseArr(x){
+ if(Array.isArray(x))return x;
+ if(typeof x==='string'){
+  try{return JSON.parse(x)}catch{}
+ }
+ return [];
+}
 
 function marketCoin(m){
  const slug=String(m.slug||'').toLowerCase();
  const q=String(m.question||'').toLowerCase();
- // The recurring 15-minute crypto markets use compact asset prefixes in their slugs.
+
  if(/(?:^|-)btc-updown-15m(?:-|$)/.test(slug))return 'BTC';
  if(/(?:^|-)eth-updown-15m(?:-|$)/.test(slug))return 'ETH';
  if(/(?:^|-)sol-updown-15m(?:-|$)/.test(slug))return 'SOL';
  if(/(?:^|-)zec-updown-15m(?:-|$)/.test(slug))return 'ZEC';
+
  const s=q+' '+slug;
  if(/\b(bitcoin|btc)\b/.test(s))return 'BTC';
  if(/\b(ethereum|ether|eth)\b/.test(s))return 'ETH';
  if(/\b(solana|sol)\b/.test(s))return 'SOL';
  if(/\b(zcash|zec)\b/.test(s))return 'ZEC';
+
  return null;
 }
 
@@ -128,19 +312,29 @@ function isUpDown(m){
  return outs.includes('up')&&outs.includes('down');
 }
 
-async function fetchJsonWithFallback(url, timeoutMs=12000){
+async function fetchJsonWithFallback(url,timeoutMs=12000){
  const attempts=[
   {name:'Gamma direct',url},
   {name:'AllOrigins fallback',url:'https://api.allorigins.win/raw?url='+encodeURIComponent(url)},
   {name:'CORS proxy fallback',url:'https://corsproxy.io/?url='+encodeURIComponent(url)}
  ];
+
  let errors=[];
+
  for(const a of attempts){
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),timeoutMs);
+
   try{
-   const response=await fetch(a.url,{method:'GET',cache:'no-store',signal:controller.signal,headers:{'Accept':'application/json'}});
+   const response=await fetch(a.url,{
+    method:'GET',
+    cache:'no-store',
+    signal:controller.signal,
+    headers:{'Accept':'application/json'}
+   });
+
    if(!response.ok)throw Error(a.name+' HTTP '+response.status);
+
    const data=await response.json();
    clearTimeout(timer);
    return data;
@@ -149,22 +343,40 @@ async function fetchJsonWithFallback(url, timeoutMs=12000){
    errors.push(a.name+': '+(e&&e.message?e.message:'request failed'));
   }
  }
+
  throw Error(errors.join(' | '));
 }
 
 function normalizeMarket(m){
  if(!m||typeof m!=='object')return null;
+
  const c=marketCoin(m);
  if(!c||!is15m(m)||!isUpDown(m))return null;
- if(m.active===false||m.closed===true||m.archived===true||m.acceptingOrders===false||m.enableOrderBook===false)return null;
+
+ if(m.active===false||m.closed===true||m.archived===true||
+    m.acceptingOrders===false||m.enableOrderBook===false)return null;
+
  const end=Date.parse(m.endDate||m.end_date||'');
  if(!Number.isFinite(end)||end<Date.now()-30000||end>Date.now()+30*60*1000)return null;
- const outs=parseArr(m.outcomes),ids=parseArr(m.clobTokenIds||m.clob_token_ids||m.positionIds);
+
+ const outs=parseArr(m.outcomes);
+ const ids=parseArr(m.clobTokenIds||m.clob_token_ids||m.positionIds);
  if(ids.length!==outs.length||ids.length<2)return null;
+
  const ui=outs.findIndex(x=>String(x).trim().toLowerCase()==='up');
  const di=outs.findIndex(x=>String(x).trim().toLowerCase()==='down');
  if(ui<0||di<0||!ids[ui]||!ids[di])return null;
- return {coin:c,question:m.question||m.slug,slug:m.slug,url:'https://polymarket.com/event/'+m.slug,end,up:String(ids[ui]),down:String(ids[di]),condition:m.conditionId||m.condition_id};
+
+ return {
+  coin:c,
+  question:m.question||m.slug,
+  slug:m.slug,
+  url:'https://polymarket.com/event/'+m.slug,
+  end,
+  up:String(ids[ui]),
+  down:String(ids[di]),
+  condition:m.conditionId||m.condition_id
+ };
 }
 
 async function discover(){
@@ -172,25 +384,34 @@ async function discover(){
  S.discovering=true;
  chip('polyfeed','POLYMARKET: CONNECTING',false);
  $('discovery').textContent='Trying current 15-minute market slugs…';
+
  try{
   const found={};
-  // Probe current interval and neighbors instead of downloading thousands of markets.
-  const interval=900000,base=Math.floor(Date.now()/interval)*interval;
+  const interval=900000;
+  const base=Math.floor(Date.now()/interval)*interval;
   const probes=[];
+
   for(const offset of [0,-interval,interval]){
    const stamp=Math.floor((base+offset)/1000);
    for(const c of COINS){
-    const slug=c.toLowerCase()+'-updown-15m-'+stamp;
-    probes.push({coin:c,slug});
+    probes.push({
+     coin:c,
+     slug:c.toLowerCase()+'-updown-15m-'+stamp
+    });
    }
   }
+
   const results=await Promise.allSettled(probes.map(async probe=>{
    const url='https://gamma-api.polymarket.com/markets/slug/'+encodeURIComponent(probe.slug);
    let data;
-   try{data=await fetchJsonWithFallback(url)}catch(first){
+
+   try{
+    data=await fetchJsonWithFallback(url);
+   }catch(first){
     const fallback='https://gamma-api.polymarket.com/markets?slug='+encodeURIComponent(probe.slug);
     data=await fetchJsonWithFallback(fallback);
    }
+
    const market=Array.isArray(data)?data[0]:data;
    return normalizeMarket(market);
   }));
@@ -202,12 +423,14 @@ async function discover(){
    }
   }
 
-  // Bounded active-market scan for coins not found by exact slug probing.
   if(COINS.some(c=>!found[c])){
    $('discovery').textContent='Checking active markets for missing coins…';
+
    const url='https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=500&offset=0&order=endDate&ascending=false';
    const batch=await fetchJsonWithFallback(url);
+
    if(!Array.isArray(batch))throw Error('Gamma returned an unexpected market response.');
+
    for(const raw of batch){
     const m=normalizeMarket(raw);
     if(m&&(!found[m.coin]||m.end<found[m.coin].end))found[m.coin]=m;
@@ -216,17 +439,27 @@ async function discover(){
 
   S.markets=found;
   S.tokenMap={};
+
   for(const c of COINS){
    const m=found[c];
-   if(m){S.tokenMap[m.up]={coin:c,side:'UP'};S.tokenMap[m.down]={coin:c,side:'DOWN'};}
+   if(m){
+    S.tokenMap[m.up]={coin:c,side:'UP'};
+    S.tokenMap[m.down]={coin:c,side:'DOWN'};
+   }
   }
+
   const ids=Object.keys(S.tokenMap);
-  $('discovery').textContent=COINS.map(c=>found[c]?`${c}: ${found[c].question}`:`${c}: no active 15m market found`).join(' • ');
+
+  $('discovery').textContent=COINS.map(c=>
+   found[c]?`${c}: ${found[c].question}`:`${c}: no active 15m market found`
+  ).join(' • ');
+
   if(!ids.length){
    chip('polyfeed','POLYMARKET: NO MARKETS',false);
    log('Gamma responded, but no active matching 15-minute Up/Down markets were found.');
    return;
   }
+
   connectPoly(ids);
   chip('polyfeed',`POLYMARKET: ${ids.length/2} COINS FOUND`,true);
   log(`Market discovery succeeded: ${ids.length/2} coins, ${ids.length} outcome tokens.`);
@@ -242,25 +475,75 @@ async function discover(){
 function connectPoly(ids){
  const normalized=ids.slice().sort();
  const same=JSON.stringify(normalized)===JSON.stringify((S.polyIds||[]).slice().sort());
+
  if(same&&S.socket&&(S.socket.readyState===0||S.socket.readyState===1))return;
+
  S.polyIds=normalized;
  if(S.socket)try{S.socket.close()}catch{}
- const w=new WebSocket('wss://ws-subscriptions-clob.polymarket.com/ws/market');S.socket=w;S.polyLive=false;
- w.onopen=()=>{S.polyLive=true;chip('wsfeed','CONTRACT STREAM: LIVE',true);w.send(JSON.stringify({assets_ids:normalized,type:'market'}));log('Polymarket stream subscribed to '+normalized.length+' outcome tokens.');};
- w.onmessage=e=>{if(e.data==='PONG')return;let m;try{m=JSON.parse(e.data)}catch{return}if(Array.isArray(m)){m.forEach(handlePoly);return}handlePoly(m)};
- w.onerror=()=>{S.polyLive=false;chip('wsfeed','CONTRACT STREAM: ERROR',false)};
- w.onclose=()=>{S.polyLive=false;chip('wsfeed','CONTRACT STREAM: RECONNECTING',false);if(S.polyReconnectTimer)clearTimeout(S.polyReconnectTimer);S.polyReconnectTimer=setTimeout(()=>{if(Object.keys(S.tokenMap).length)connectPoly(Object.keys(S.tokenMap))},3000)};
+
+ const w=new WebSocket('wss://ws-subscriptions-clob.polymarket.com/ws/market');
+ S.socket=w;
+ S.polyLive=false;
+
+ w.onopen=()=>{
+  S.polyLive=true;
+  chip('wsfeed','CONTRACT STREAM: LIVE',true);
+  w.send(JSON.stringify({assets_ids:normalized,type:'market'}));
+  log('Polymarket stream subscribed to '+normalized.length+' outcome tokens.');
+ };
+
+ w.onmessage=e=>{
+  if(e.data==='PONG')return;
+  let m;
+  try{m=JSON.parse(e.data)}catch{return}
+  if(Array.isArray(m)){m.forEach(handlePoly);return}
+  handlePoly(m);
+ };
+
+ w.onerror=()=>{
+  S.polyLive=false;
+  chip('wsfeed','CONTRACT STREAM: ERROR',false);
+ };
+
+ w.onclose=()=>{
+  S.polyLive=false;
+  chip('wsfeed','CONTRACT STREAM: RECONNECTING',false);
+  setTimeout(()=>{
+   if(Object.keys(S.tokenMap).length)connectPoly(Object.keys(S.tokenMap));
+  },3000);
+ };
 }
 
-function eventTime(v){if(v===undefined||v===null)return Date.now();const n=Number(v);if(Number.isFinite(n)&&n>0)return n<1e12?n*1000:n;const d=Date.parse(v);return Number.isFinite(d)?d:Date.now()}
-function levelsBest(levels,side){if(!Array.isArray(levels)||!levels.length)return null;const prices=levels.map(x=>Number(x.price)).filter(x=>Number.isFinite(x)&&x>0);if(!prices.length)return null;return side==='bid'?Math.max(...prices):Math.min(...prices)}
+function eventTime(v){
+ if(v===undefined||v===null)return Date.now();
+ const n=Number(v);
+ if(Number.isFinite(n)&&n>0)return n<1e12?n*1000:n;
+ const d=Date.parse(v);
+ return Number.isFinite(d)?d:Date.now();
+}
+
+function levelsBest(levels,side){
+ if(!Array.isArray(levels)||!levels.length)return null;
+ const prices=levels.map(x=>Number(x.price)).filter(x=>Number.isFinite(x)&&x>0);
+ if(!prices.length)return null;
+ return side==='bid'?Math.max(...prices):Math.min(...prices);
+}
 
 function updateBook(id,bid,ask,t=Date.now()){
  if(!id||!S.tokenMap[id])return;
+
  const old=S.books[id]||{};
  const b=Number(bid),a=Number(ask);
- S.books[id]={...old,bid:Number.isFinite(b)&&b>0?b:old.bid??null,ask:Number.isFinite(a)&&a>0? a:old.ask??null,at:t};
+
+ S.books[id]={
+  ...old,
+  bid:Number.isFinite(b)&&b>0?b:old.bid??null,
+  ask:Number.isFinite(a)&&a>0?a:old.ask??null,
+  at:t
+ };
+
  const book=S.books[id];
+
  if(Number.isFinite(book.bid)&&Number.isFinite(book.ask)&&book.ask>=book.bid){
   const mid=(book.bid+book.ask)/2;
   if(mid>0&&mid<1)recordContract(id,mid,t);
@@ -269,94 +552,213 @@ function updateBook(id,bid,ask,t=Date.now()){
 
 function handlePoly(m){
  if(!m||typeof m!=='object')return;
- const type=m.event_type||m.type,t=eventTime(m.timestamp);
+
+ const type=m.event_type||m.type;
+ const t=eventTime(m.timestamp);
+
  if(type==='book'){
-  const id=m.asset_id,bid=levelsBest(m.bids,'bid'),ask=levelsBest(m.asks,'ask');
-  if(id){updateBook(id,bid,ask,t);if(Number.isFinite(bid)&&Number.isFinite(ask)&&ask>=bid)recordContract(id,(bid+ask)/2,t)}
+  const id=m.asset_id;
+  const bid=levelsBest(m.bids,'bid');
+  const ask=levelsBest(m.asks,'ask');
+  if(id)updateBook(id,bid,ask,t);
  }
+
  if(type==='best_bid_ask')updateBook(m.asset_id,m.best_bid,m.best_ask,t);
+
  if(type==='price_change'){
   for(const x of (m.price_changes||[])){
-   const id=x.asset_id;updateBook(id,x.best_bid,x.best_ask,t);
+   const id=x.asset_id;
+   updateBook(id,x.best_bid,x.best_ask,t);
    const px=Number(x.price);
    if(Number.isFinite(px)&&px>0&&px<1)recordContract(id,px,t);
   }
  }
- if(type==='last_trade_price'&&m.asset_id&&Number.isFinite(+m.price))recordContract(m.asset_id,+m.price,t);
+
+ if(type==='last_trade_price'&&m.asset_id&&Number.isFinite(+m.price)){
+  recordContract(m.asset_id,+m.price,t);
+ }
 }
 
 function recordContract(id,p,t){
- const meta=S.tokenMap[id];if(!meta||!Number.isFinite(p)||p<=0||p>=1.001)return;
+ const meta=S.tokenMap[id];
+ if(!meta||!Number.isFinite(p)||p<=0||p>=1.001)return;
+
  const h=S.contractHist[id]||(S.contractHist[id]=[]);
- const last=h[h.length-1];if(last&&last.t===t){last.p=p;return}
- h.push({t,p});while(h.length&&t-h[0].t>20*60*1000)h.shift();
- detectImpulse(id,meta,h[h.length-1]);
+ const last=h[h.length-1];
+
+ if(last&&last.t===t){last.p=p;return}
+
+ h.push({t,p});
+ while(h.length&&t-h[0].t>20*60*1000)h.shift();
 }
 
-function detectImpulse(id,meta,point){
- const h=S.contractHist[id];if(h.length<2)return;
- const threshold=Math.max(.01,Number($('impulse').value)/100),windowMs=Math.max(2,Number($('window').value))*1000;
- let base=null;for(let i=h.length-2;i>=0;i--)if(point.t-h[i].t>=1000){base=h[i];break}
- if(!base)return;const delta=point.p-base.p;if(Math.abs(delta)<threshold)return;
- const cooldown=h._lastImpulse||0;if(point.t-cooldown<2500)return;h._lastImpulse=point.t;
- const dir=delta>0?'UP':'DOWN';
- // A rising DOWN token means the underlying coin is moving down.
- const coinDir=meta.side==='UP'?dir:(dir==='UP'?'DOWN':'UP');
- const leader=meta.coin;
+function recordSignal(row){
+ S.signalLog.unshift(row);
+ if(S.signalLog.length>40)S.signalLog.pop();
 
- for(const follower of COINS){if(follower===leader)continue;
-  const st=S.pairStats[pairKey(leader,follower)];
-  st.pending.push({t:point.t,dir:coinDir,done:false});
- }
+ $('pairs').innerHTML=S.signalLog.map(x=>
+  `<tr>
+   <td class="${x.dir==='UP'?'green':'red'}">BTC ${x.dir} ${fmt(Math.abs(x.btcMove),3)}%</td>
+   <td>${x.coin}</td>
+   <td>${fmt(x.gap,3)}%</td>
+   <td class="${x.result==='CAUGHT UP'?'green':'red'}">${x.result}</td>
+   <td>${new Date(x.t).toLocaleTimeString()}</td>
+  </tr>`
+ ).join('');
+}
 
- // A follower impulse resolves each outstanding leader observation once.
- for(const a of COINS){if(a===leader)continue;const st=S.pairStats[pairKey(a,leader)];
-  // One follower impulse can confirm only the closest preceding leader impulse.
-  let candidate=null;
-  for(const pending of st.pending){if(pending.done||point.t<=pending.t||point.t-pending.t>windowMs)continue;if(!candidate||pending.t>candidate.t)candidate=pending;}
-  if(candidate){candidate.done=true;st.samples++;
-   if(candidate.dir===coinDir){st.follow++;st.lastDir=coinDir;st.delays.push(point.t-candidate.t);if(st.delays.length>100)st.delays.shift();log(`${a} → ${leader} confirmed ${coinDir} follow-through in ${((point.t-candidate.t)/1000).toFixed(1)}s`)}
-   st.pending=st.pending.filter(x=>!x.done);
+function evaluateLeadLag(nowMs){
+ const look=Math.max(3,Math.min(60,Number($('lookback').value)||10))*1000;
+ const btc=priceAt('BTC',look,nowMs);
+ if(!btc)return;
+
+ const trigger=Math.max(.02,Number($('impulse').value)||.08);
+ const minGap=Math.max(.01,Number($('minGap').value)||.04);
+ const dir=btc.ret>0?'UP':'DOWN';
+
+ for(const c of ['ETH','SOL','ZEC']){
+  const f=priceAt(c,look,nowMs);
+  if(!f)continue;
+
+  const aligned=dir==='UP'
+   ?Math.max(0,btc.ret-f.ret)
+   :Math.max(0,f.ret-btc.ret);
+
+  const behind=dir==='UP'?f.ret<btc.ret:f.ret>btc.ret;
+  const active=S.activeSignals[c];
+
+  if(active){
+   if(nowMs-active.t>Math.max(3,Number($('window').value)||30)*1000){
+    recordSignal({...active,result:'NO CATCH-UP',t:nowMs});
+    delete S.activeSignals[c];
+    continue;
+   }
+
+   const btcStill=dir==='UP'
+    ?btc.ret>=active.btcMove*.6
+    :btc.ret<=active.btcMove*.6;
+
+   const followerProgress=dir==='UP'
+    ?f.ret-active.followerMove
+    :active.followerMove-f.ret;
+
+   const needed=Math.abs(active.gap)*
+    (Math.max(10,Math.min(90,Number($('catchup').value)||35))/100);
+
+   if(!btcStill){
+    recordSignal({...active,result:'BTC REVERSED',t:nowMs});
+    delete S.activeSignals[c];
+    continue;
+   }
+
+   if(followerProgress>=needed){
+    recordSignal({...active,result:'CAUGHT UP',t:nowMs});
+
+    const m=S.markets[c];
+    const side=dir;
+    const token=m?(side==='UP'?m.up:m.down):null;
+    const book=token?S.books[token]:null;
+
+    const candidate={
+     a:'BTC',b:c,dir,m,token,book,
+     rate:100,samples:1,delay:nowMs-active.t
+    };
+
+    $('pair').textContent='BTC → '+c;
+    $('delay').textContent=fmt(candidate.delay/1000,1)+'s';
+    $('rate').textContent='LIVE CONFIRMED';
+
+    if(m&&book&&Number.isFinite(book.ask)&&Number.isFinite(book.bid)&&
+       nowMs-book.at<7000&&book.ask>book.bid&&
+       book.ask-book.bid<=.10&&m.end>nowMs+60000){
+
+     maybeEnter(candidate);
+     $('call').textContent=`PAPER WATCH ${c} ${side}`;
+     $('call').className='callbig buy';
+     $('why').textContent=`${c} began catching up after BTC moved ${dir}. Gap closure confirmed on underlying prices; this is a paper signal, not a guarantee.`;
+     $('tradeprice').textContent=`${c} ${side} • estimated ask ${fmt(book.ask,3)} • bid ${fmt(book.bid,3)}.`;
+     if(S.sound)beep();
+
+    }else{
+     $('call').textContent=`${c} CATCH-UP CONFIRMED`;
+     $('call').className='callbig buy';
+     $('why').textContent='Underlying catch-up confirmed, but no fresh matching Polymarket book is available for a paper entry.';
+     $('tradeprice').textContent='Waiting for a verified active market and fresh bid/ask.';
+    }
+
+    delete S.activeSignals[c];
+   }
+
+  }else if(Math.abs(btc.ret)>=trigger&&behind&&aligned>=minGap){
+   S.activeSignals[c]={
+    coin:c,dir,btcMove:btc.ret,
+    followerMove:f.ret,gap:aligned,t:nowMs
+   };
+
+   log(`LAG DETECTED: BTC ${dir} ${fmt(btc.ret,3)}%; ${c} ${fmt(f.ret,3)}%; gap ${fmt(aligned,3)}%. Waiting for catch-up.`);
   }
  }
- log(`${leader} ${meta.side} contract impulse: ${dir} ${(Math.abs(delta)*100).toFixed(1)}¢`);
-}
-
-function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
-function statsFor(a,b){const s=S.pairStats[pairKey(a,b)];return {samples:s.samples,rate:s.samples?100*s.follow/s.samples:0,delay:avg(s.delays),dir:s.lastDir}}
-
-function topPair(){
- let best=null;
- for(const a of COINS)for(const b of COINS)if(a!==b){
-  const s=statsFor(a,b);
-  if(s.samples>=Number($('samples').value)&&s.delay!==null&&s.lastDir&&(!best||s.rate>best.rate||(s.rate===best.rate&&s.delay<best.delay)))best={a,b,...s};
- }
- return best;
 }
 
 function maybeEnter(sig){
- const bucket=Math.floor(Date.now()/900000),count=S.entryCounts[bucket]||0;
+ const bucket=Math.floor(Date.now()/900000);
+ const count=S.entryCounts[bucket]||0;
  const key=sig.m.slug+'|'+sig.token;
+
  if(S.entered[key]||count>=Math.max(1,Math.min(5,Number($('maxEntries').value)||3)))return;
- const entry=sig.book.ask;if(!(entry>0&&entry<1))return;
+
+ const entry=sig.book.ask;
+ if(!(entry>0&&entry<1))return;
+
  const tPct=Math.max(5,Math.min(100,Number($('targetPct').value)||30))/100;
  const sPct=Math.max(3,Math.min(50,Number($('stopPct').value)||10))/100;
- if(entry*(1+tPct)>=.99){log(`SKIP ${sig.b}: full ${Math.round(tPct*100)}% target is not available below the 99¢ contract ceiling.`);S.entered[key]=true;return;}
- const trade={id:key,coin:sig.b,side:sig.dir,leader:sig.a,token:sig.token,slug:sig.m.slug,url:sig.m.url,end:sig.m.end,entry,liveBid:sig.book.bid,target:entry*(1+tPct),stop:Math.max(.01,entry*(1-sPct)),status:'OPEN',result:null,created:Date.now(),exit:null};
- S.trades.unshift(trade);S.entered[key]=true;S.entryCounts[bucket]=count+1;
- log(`PAPER ENTRY ${trade.coin} ${trade.side} @ ${fmt(entry,3)}. Target ${fmt(trade.target,3)}, stop ${fmt(trade.stop,3)}.`);
-}
 
-function expirePending(){
- const t=Date.now(),w=Math.max(2,Number($('window').value))*1000;
- for(const a of COINS)for(const b of COINS)if(a!==b){const st=S.pairStats[pairKey(a,b)],keep=[];for(const p of st.pending){if(t-p.t>w)st.samples++;else keep.push(p)}st.pending=keep;}
+ if(entry*(1+tPct)>=.99){
+  log(`SKIP ${sig.b}: full ${Math.round(tPct*100)}% target is not available below the 99¢ contract ceiling.`);
+  S.entered[key]=true;
+  return;
+ }
+
+ const trade={
+  id:key,coin:sig.b,side:sig.dir,leader:sig.a,
+  token:sig.token,slug:sig.m.slug,url:sig.m.url,
+  end:sig.m.end,entry,liveBid:sig.book.bid,
+  target:entry*(1+tPct),
+  stop:Math.max(.01,entry*(1-sPct)),
+  status:'OPEN',result:null,created:Date.now(),exit:null
+ };
+
+ S.trades.unshift(trade);
+ S.entered[key]=true;
+ S.entryCounts[bucket]=count+1;
+
+ log(`PAPER ENTRY ${trade.coin} ${trade.side} @ ${fmt(entry,3)}. Target ${fmt(trade.target,3)}, stop ${fmt(trade.stop,3)}.`);
 }
 
 function renderTrades(){
  let wins=0,losses=0;
- for(const t of S.trades){if(t.result==='WIN')wins++;if(t.result==='LOSS')losses++;}
- $('wins').textContent=wins;$('losses').textContent=losses;$('winrate').textContent=(wins+losses)?fmt(100*wins/(wins+losses),1)+'%':'—';
- $('trades').innerHTML=S.trades.length?S.trades.slice(0,30).map(t=>`<tr><td>${t.coin} ${t.side}</td><td>${fmt(t.entry,3)}</td><td>${fmt(t.liveBid,3)}</td><td>${fmt(t.target,3)}</td><td>${fmt(t.stop,3)}</td><td><b class="${t.result==='WIN'?'green':t.result==='LOSS'?'red':'gold'}">${t.result||'—'} / ${t.status}</b></td></tr>`).join(''):'<tr><td colspan="6">No tracked entries yet.</td></tr>';
+
+ for(const t of S.trades){
+  if(t.result==='WIN')wins++;
+  if(t.result==='LOSS')losses++;
+ }
+
+ $('wins').textContent=wins;
+ $('losses').textContent=losses;
+ $('winrate').textContent=(wins+losses)?fmt(100*wins/(wins+losses),1)+'%':'—';
+
+ $('trades').innerHTML=S.trades.length
+  ?S.trades.slice(0,30).map(t=>
+   `<tr>
+    <td>${t.coin} ${t.side}</td>
+    <td>${fmt(t.entry,3)}</td>
+    <td>${fmt(t.liveBid,3)}</td>
+    <td>${fmt(t.target,3)}</td>
+    <td>${fmt(t.stop,3)}</td>
+    <td><b class="${t.result==='WIN'?'green':t.result==='LOSS'?'red':'gold'}">${t.result||'—'} / ${t.status}</b></td>
+   </tr>`
+  ).join('')
+  :'<tr><td colspan="6">No tracked entries yet.</td></tr>';
 }
 
 async function checkSettlements(){
@@ -364,101 +766,150 @@ async function checkSettlements(){
   try{
    const r=await fetch('https://gamma-api.polymarket.com/markets?slug='+encodeURIComponent(t.slug),{cache:'no-store'});
    if(!r.ok)continue;
-   const a=await r.json(),m=Array.isArray(a)?a[0]:null;
+
+   const a=await r.json();
+   const m=Array.isArray(a)?a[0]:null;
    if(!m||!m.closed)continue;
-   const outs=parseArr(m.outcomes).map(x=>String(x).toLowerCase()),prices=parseArr(m.outcomePrices).map(Number),i=outs.indexOf(t.side.toLowerCase());
+
+   const outs=parseArr(m.outcomes).map(x=>String(x).toLowerCase());
+   const prices=parseArr(m.outcomePrices).map(Number);
+   const i=outs.indexOf(t.side.toLowerCase());
+
    if(i<0||!Number.isFinite(prices[i]))continue;
-   t.result=prices[i]>=.99?'WIN':'LOSS';t.status='SETTLED';t.exit=prices[i];
+
+   t.result=prices[i]>=.99?'WIN':'LOSS';
+   t.status='SETTLED';
+   t.exit=prices[i];
+
    log(`SETTLED ${t.coin} ${t.side}: ${t.result}.`);
   }catch{}
  }
+
  renderTrades();
 }
 
 function updateTrades(){
  for(const t of S.trades.filter(x=>x.status==='OPEN')){
   const b=S.books[t.token];
+
   if(b&&Number.isFinite(b.bid)&&Date.now()-b.at<7000){
    t.liveBid=b.bid;
-   if(b.bid>=t.target){t.status='TARGET';t.result='WIN';t.exit=b.bid;log(`TARGET reached ${t.coin} ${t.side}: bid ${fmt(b.bid,3)} vs target ${fmt(t.target,3)}.`);}
-   else if(b.bid<=t.stop){t.status='STOP';t.result='LOSS';t.exit=b.bid;log(`PLANNED STOP crossed ${t.coin} ${t.side}: bid ${fmt(b.bid,3)} vs stop ${fmt(t.stop,3)}.`);}
+
+   if(b.bid>=t.target){
+    t.status='TARGET';
+    t.result='WIN';
+    t.exit=b.bid;
+    log(`TARGET reached ${t.coin} ${t.side}: bid ${fmt(b.bid,3)} vs target ${fmt(t.target,3)}.`);
+   }else if(b.bid<=t.stop){
+    t.status='STOP';
+    t.result='LOSS';
+    t.exit=b.bid;
+    log(`PLANNED STOP crossed ${t.coin} ${t.side}: bid ${fmt(b.bid,3)} vs stop ${fmt(t.stop,3)}.`);
+   }
   }
  }
 }
 
 function render(){
- expirePending();
  updateTrades();
  $('clock').textContent=new Date().toLocaleTimeString();
+
  chip('coinfeed',S.coinLive?'COIN FEED: LIVE':'COIN FEED: OFFLINE',S.coinLive);
  chip('wsfeed',S.polyLive?'CONTRACT STREAM: LIVE':'CONTRACT STREAM: OFFLINE',S.polyLive);
 
  $('coins').innerHTML=COINS.map(c=>{
-  const p=S.coinPrice[c],r1=coinRet(c,1),r60=coinRet(c,60),r900=coinRet(c,900);
-  return `<div class="coin"><div class="coinhead">${c}<span class="small">${LABEL[c]}</span></div><div class="big">${p?'$'+p.toLocaleString('en-US',{maximumFractionDigits:4}):'Waiting…'}</div><div class="small">1s ${pct(r1)} · 1m ${pct(r60)} · 15m ${pct(r900)}</div><div class="small">${S.coinSeen[c]&&Date.now()-S.coinSeen[c]<15000?'FEED LIVE':S.coinSeen[c]?'FEED STALE':'WAITING FOR TICK'}</div></div>`;
+  const p=S.coinPrice[c];
+  const r1=coinRet(c,1);
+  const r60=coinRet(c,60);
+  const r900=coinRet(c,900);
+
+  return `<div class="coin">
+   <div class="coinhead">${c}<span class="small">${LABEL[c]}</span></div>
+   <div class="big">${p?'$'+p.toLocaleString('en-US',{maximumFractionDigits:4}):'Waiting…'}</div>
+   <div class="small">1s ${pct(r1)} · 1m ${pct(r60)} · 15m ${pct(r900)}</div>
+   <div class="small">${S.coinSeen[c]&&Date.now()-S.coinSeen[c]<15000?'FEED LIVE':S.coinSeen[c]?'FEED STALE':'WAITING FOR TICK'}</div>
+  </div>`;
  }).join('');
 
  $('contracts').innerHTML=COINS.map(c=>{
   const m=S.markets[c];
+
   if(!m)return `<tr><td>${c}</td><td>—</td><td>—</td><td>—</td><td>NOT FOUND</td></tr>`;
-  const up=S.contractHist[m.up]||[],dn=S.contractHist[m.down]||[],u=up.at(-1)?.p,d=dn.at(-1)?.p,delta=up.length>1?(u-up[0].p)*100:null;
-  return `<tr><td>${c}</td><td>${u===undefined?'—':fmt(u*100,1)+'%'}</td><td>${d===undefined?'—':fmt(d*100,1)+'%'}</td><td>${fmt(delta,1)}¢</td><td><a href="${m.url}" target="_blank">OPEN ↗</a></td></tr>`;
+
+  const up=S.contractHist[m.up]||[];
+  const dn=S.contractHist[m.down]||[];
+  const u=up.at(-1)?.p;
+  const d=dn.at(-1)?.p;
+  const delta=up.length>1?(u-up[0].p)*100:null;
+
+  return `<tr>
+   <td>${c}</td>
+   <td>${u===undefined?'—':fmt(u*100,1)+'%'}</td>
+   <td>${d===undefined?'—':fmt(d*100,1)+'%'}</td>
+   <td>${fmt(delta,1)}¢</td>
+   <td><a href="${m.url}" target="_blank">OPEN ↗</a></td>
+  </tr>`;
  }).join('');
 
- $('pairs').innerHTML=COINS.flatMap(a=>COINS.filter(b=>b!==a).map(b=>{
-  const s=statsFor(a,b);
-  return `<tr><td>${a}</td><td>${b}</td><td>${s.delay===null?'—':fmt(s.delay/1000,1)+'s'}</td><td>${s.samples?fmt(s.rate,0)+'%':'—'}</td><td>${s.samples}</td></tr>`;
- })).join('');
-
  renderTrades();
- const best=topPair();
 
- if(best){$('pair').textContent=best.a+' → '+best.b;$('delay').textContent=fmt(best.delay/1000,1)+'s';$('rate').textContent=fmt(best.rate,0)+'%';}
- else{$('pair').textContent='Learning…';$('delay').textContent='—';$('rate').textContent='Need more samples';}
+ const active=Object.values(S.activeSignals);
 
- // Conservative eligibility: repeated pair stats plus a live follower contract book and active market.
- let eligible=null;
- if(best&&best.rate>=60&&best.samples>=Number($('samples').value)){
-  const m=S.markets[best.b];
-  if(m){
-   const token=best.dir==='DOWN'?m.down:m.up,book=S.books[token];
-   if(book&&book.ask&&book.bid&&Date.now()-book.at<5000&&book.ask>book.bid&&book.ask-book.bid<=.08&&m.end>Date.now()+90000){
-    eligible={...best,m,book,token};
-   }
-  }
- }
+ if(active.length){
+  const a=active[0];
+  $('pair').textContent='BTC → '+a.coin;
+  $('delay').textContent=fmt((Date.now()-a.t)/1000,1)+'s';
+  $('rate').textContent='WAITING';
+  $('call').textContent=`LAGGING: ${a.coin} ${a.dir}`;
+  $('call').className='callbig';
+  $('why').textContent=`BTC moved ${fmt(a.btcMove,3)}%; ${a.coin} has moved ${fmt(a.followerMove,3)}%. Gap ${fmt(a.gap,3)}%. Waiting for ${a.coin} to close ${$('catchup').value}% of the gap.`;
+  $('tradeprice').textContent='No entry until the lagging coin actually starts catching up.';
 
- if(eligible){
-  $('call').textContent=`WATCH ${eligible.a} → ${eligible.b} ${eligible.dir}`;
-  $('call').className='callbig buy';
-  $('why').textContent=`Observed ${eligible.rate.toFixed(0)}% follow-through across ${eligible.samples} measured events, average lag ${fmt(eligible.delay/1000,1)} seconds. Candidate only; historical follow-through is not a guarantee.`;
-  $('tradeprice').textContent=`${eligible.b} ${eligible.dir} • estimated entry ask ${fmt(eligible.book.ask,3)} • current exit bid ${fmt(eligible.book.bid,3)} • target +${$('targetPct').value}% / planned stop −${$('stopPct').value}%.`;
-  maybeEnter(eligible);
-  if(S.lastAlert!==eligible.a+'>'+eligible.b+'>'+eligible.dir){S.lastAlert=eligible.a+'>'+eligible.b+'>'+eligible.dir;if(S.sound)beep();}
- }else{
+ }else if(!$('call').textContent.includes('CATCH-UP CONFIRMED')&&!$('call').textContent.includes('PAPER WATCH')){
+  $('pair').textContent='BTC → ?';
+  $('delay').textContent='—';
+  $('rate').textContent='No active lag';
   $('call').textContent='NO TRADE';
   $('call').className='callbig';
-  $('why').textContent=best?`Best observed pair is ${best.a} → ${best.b}, but a fresh, verified follower order book and all safety checks are not yet satisfied.`:'Collecting timestamped contract observations. Need repeated examples before trusting a lead/lag relationship.';
-  $('tradeprice').textContent='No entry price shown until the matching active market and fresh order book are verified.';
+  $('why').textContent='Waiting for BTC to make a qualifying move, then identifying which coin is behind.';
+  $('tradeprice').textContent='No entry until catch-up is confirmed and the matching Polymarket book is fresh.';
  }
 }
 
 let audio=null;
+
 function beep(){
  try{
   audio=audio||new(window.AudioContext||window.webkitAudioContext)();
-  const o=audio.createOscillator(),g=audio.createGain();
-  o.connect(g);g.connect(audio.destination);o.frequency.value=880;g.gain.value=.07;o.start();o.stop(audio.currentTime+.18);
+  const o=audio.createOscillator();
+  const g=audio.createGain();
+  o.connect(g);
+  g.connect(audio.destination);
+  o.frequency.value=880;
+  g.gain.value=.07;
+  o.start();
+  o.stop(audio.currentTime+.18);
  }catch{}
 }
 
-$('sound').onclick=()=>{S.sound=!S.sound;$('sound').textContent=S.sound?'Alerts: ON':'Enable alerts';if(S.sound)beep()};
+$('sound').onclick=()=>{
+ S.sound=!S.sound;
+ $('sound').textContent=S.sound?'Alerts: ON':'Enable alerts';
+ if(S.sound)beep();
+};
+
 $('refresh').onclick=discover;
 
 let ping=null;
+
 function startPing(){
  if(ping)clearInterval(ping);
- ping=setInterval(()=>{if(S.socket&&S.socket.readyState===1){try{S.socket.send('PING')}catch{}}},10000);
+
+ ping=setInterval(()=>{
+  if(S.socket&&S.socket.readyState===1){
+   try{S.socket.send('PING')}catch{}
+  }
+ },10000);
 }
 
 document.addEventListener('visibilitychange',()=>{
@@ -469,19 +920,28 @@ document.addEventListener('visibilitychange',()=>{
  }
 });
 
-window.addEventListener('online',()=>{connectCoins();discover()});
+window.addEventListener('online',()=>{
+ connectCoins();
+ discover();
+});
 
 connectCoins();
 discover();
 startPing();
+
 setInterval(checkCoinFreshness,5000);
 setInterval(render,500);
 setInterval(checkSettlements,10000);
-setInterval(()=>{
- if(Date.now()-S.lastRefresh>60000){S.lastRefresh=Date.now();discover()}
-},10000);
-S.lastRefresh=Date.now();
 
+setInterval(()=>{
+ if(Date.now()-S.lastRefresh>60000){
+  S.lastRefresh=Date.now();
+  discover();
+ }
+},10000);
+
+S.lastRefresh=Date.now();
 })();
 </script>
-</body></html>
+</body>
+</html>
