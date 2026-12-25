@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EyeTrade V8</title>
+<title>EyeTrade V9</title>
 <style>
 :root{--bg:#090d16;--panel:#141c2b;--line:#29364c;--txt:#eef3ff;--muted:#91a0b8;--green:#39d6a0;--red:#ff687f;--gold:#f2c66d;--purple:#a18bff}
 *{box-sizing:border-box}
@@ -19,12 +19,16 @@ main{max-width:1000px;margin:auto;padding:12px}
 h2{font-size:12px;color:#b8c5dc;letter-spacing:1px;margin:0 0 12px}
 .call{background:#1b1b32;border:1px solid #4a3c76;border-radius:15px;padding:15px;margin:12px 0}
 .callbig{font-size:24px;font-weight:950;color:var(--gold);margin:5px 0}
+.up{color:var(--green)!important}.down{color:var(--red)!important}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .coin,.metric{background:#1b2639;border-radius:10px;padding:11px;min-width:0}
 .coinhead{display:flex;justify-content:space-between;font-weight:850}
 .big{font-size:20px;font-weight:900;margin:8px 0}
 .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .metric b{display:block;font-size:17px;margin-top:5px}
+.scoregrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.score{background:#1b2639;border-radius:10px;padding:12px}
+.score b{display:block;font-size:22px;margin-top:5px}
 table{width:100%;border-collapse:collapse;font-size:11px}
 td,th{text-align:left;padding:8px 5px;border-bottom:1px solid var(--line)}
 th{color:var(--muted)}
@@ -34,14 +38,16 @@ button{background:#7964db;color:white;border:0;border-radius:9px;padding:11px;fo
 button.secondary{background:#273149}
 .log{max-height:180px;overflow:auto;font-size:11px;line-height:1.7;color:var(--muted)}
 a{color:#b6a5ff}
-@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}}
+.tag{font-size:10px;padding:4px 7px;border-radius:20px;background:#273149}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}.scoregrid{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
 <header>
  <div class="brand">EYE<span>TRADE</span></div>
- <div class="sub">V8 • EVENT-BASED TIME-LAG INTELLIGENCE</div>
+ <div class="sub">V9 • TIME-LAG INTELLIGENCE • PAPER TRADE TRACKER</div>
 </header>
+
 <main>
  <div class="chips">
   <span id="coinStatus" class="chip bad">COIN FEED: CONNECTING</span>
@@ -53,7 +59,7 @@ a{color:#b6a5ff}
  <section class="call">
   <h2>LIVE TRADE CALL</h2>
   <div id="call" class="callbig">NO TRADE</div>
-  <div id="reason" class="small">Waiting for verified contracts and historical timing observations.</div>
+  <div id="reason" class="small">Waiting for verified contracts and completed timing observations.</div>
   <div class="metrics">
    <div class="metric"><span class="small">LEADER → FOLLOWER</span><b id="pair">—</b></div>
    <div class="metric"><span class="small">AVG DELAY</span><b id="delay">—</b></div>
@@ -63,9 +69,24 @@ a{color:#b6a5ff}
  </section>
 
  <section class="panel">
+  <h2>PERFORMANCE SCOREBOARD</h2>
+  <div class="scoregrid">
+   <div class="score"><span class="small">25% TARGET WINS</span><b class="up" id="targetWins">0</b></div>
+   <div class="score"><span class="small">TARGET WIN RATE</span><b id="targetRate">—</b></div>
+   <div class="score"><span class="small">SETTLEMENT WINS</span><b class="up" id="settleWins">0</b></div>
+   <div class="score"><span class="small">SETTLEMENT WIN RATE</span><b id="settleRate">—</b></div>
+   <div class="score"><span class="small">SETTLEMENT LOSSES</span><b class="down" id="settleLosses">0</b></div>
+   <div class="score"><span class="small">OPEN PREDICTIONS</span><b id="openTrades">0</b></div>
+   <div class="score"><span class="small">UP WIN RATE</span><b class="up" id="upRate">—</b></div>
+   <div class="score"><span class="small">DOWN WIN RATE</span><b class="down" id="downRate">—</b></div>
+  </div>
+  <div class="small" style="margin-top:10px">Target results and market-settlement results are separate. Open predictions are not counted as wins or losses.</div>
+ </section>
+
+ <section class="panel">
   <h2>UNDERLYING COIN PRICES</h2>
   <div id="coins" class="grid"></div>
-  <div class="small" style="margin-top:8px">Coin prices are reference data. Lead/lag learning uses Polymarket contract prices.</div>
+  <div class="small" style="margin-top:8px">Underlying coin prices are reference data. Lead/lag learning uses contract prices.</div>
  </section>
 
  <section class="panel">
@@ -81,13 +102,25 @@ a{color:#b6a5ff}
 
  <section class="panel">
   <h2>12 DIRECTIONAL PAIR RELATIONSHIPS</h2>
-  <div class="small">A successful follow-through means the follower's matching directional contract moved by the configured threshold before the lag window expired. Expired opportunities count as failures.</div>
+  <div class="small">Completed follow-through opportunities include both successes and expired failures.</div>
   <div style="overflow-x:auto;margin-top:8px">
    <table>
     <thead><tr><th>LEADER</th><th>FOLLOWER</th><th>AVG DELAY</th><th>FOLLOW RATE</th><th>W/L</th></tr></thead>
     <tbody id="pairs"></tbody>
    </table>
   </div>
+ </section>
+
+ <section class="panel">
+  <h2>PAPER TRADE HISTORY</h2>
+  <div class="small">Simulated entries use the verified best ask. Target exits use observed best bids. Settlement is checked separately against the resolved market outcome.</div>
+  <div style="overflow-x:auto;margin-top:8px">
+   <table>
+    <thead><tr><th>TRADE</th><th>ENTRY</th><th>25% TARGET</th><th>TARGET RESULT</th><th>SETTLEMENT</th></tr></thead>
+    <tbody id="history"></tbody>
+   </table>
+  </div>
+  <div class="small" id="historyNote" style="margin-top:8px">No paper trades yet.</div>
  </section>
 
  <section class="panel">
@@ -101,12 +134,12 @@ a{color:#b6a5ff}
    <button id="refresh" class="secondary">Refresh markets</button>
    <button id="sound" class="secondary">Enable alerts</button>
   </div>
-  <div class="small" style="margin-top:9px">No wallet connection or automatic orders. A 25% target refers to contract price return before fees and slippage, not a 25% coin-price move.</div>
+  <div class="small" style="margin-top:9px">Paper trading only. No wallet connection or automatic orders. 25% target means a 25% rise in the contract price from simulated entry, before fees and slippage.</div>
  </section>
 
  <section class="panel">
   <h2>EVENT LOG</h2>
-  <div id="log" class="log">EyeTrade V8 started.</div>
+  <div id="log" class="log">EyeTrade V9 started.</div>
  </section>
 </main>
 
@@ -119,16 +152,17 @@ const LABEL={BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',ZEC:'Zcash'};
 const PRODUCTS=COINS.map(c=>c+'-USD');
 const $=id=>document.getElementById(id);
 const now=()=>Date.now();
+
 const S={
  coin:{},coinHist:{},markets:{},tokens:{},books:{},hist:{},
- stats:{},pending:[],coinWS:null,polyWS:null,
- sound:false,lastAlert:'',refreshing:false
+ stats:{},pending:[],trades:[],
+ coinWS:null,polyWS:null,sound:false,
+ lastAlert:'',refreshing:false
 };
 
-for(const c of COINS){S.coinHist[c]=[];}
-for(const a of COINS)for(const b of COINS)if(a!==b){
+for(const c of COINS)S.coinHist[c]=[];
+for(const a of COINS)for(const b of COINS)if(a!==b)
  S.stats[a+'>'+b]={wins:0,losses:0,delays:[]};
-}
 
 function log(msg){
  $('log').innerHTML=new Date().toLocaleTimeString()+' · '+msg+'<br>'+$('log').innerHTML;
@@ -154,11 +188,30 @@ function fmt(v,n=1){
 function pct(v){
  return Number.isFinite(v)?(v>=0?'+':'')+v.toFixed(2)+'%':'—';
 }
+function save(){
+ try{
+  const data={
+   trades:S.trades.slice(-300),
+   stats:S.stats
+  };
+  localStorage.setItem('eyetrade_v9_data',JSON.stringify(data));
+ }catch(e){}
+}
+function load(){
+ try{
+  const d=JSON.parse(localStorage.getItem('eyetrade_v9_data')||'{}');
+  if(Array.isArray(d.trades))S.trades=d.trades;
+  if(d.stats){
+   for(const k of Object.keys(S.stats)){
+    if(d.stats[k])S.stats[k]=d.stats[k];
+   }
+  }
+ }catch(e){}
+}
+load();
+
 function tokenIds(m){
- // Polymarket V2 markets use positionIds.
- // V1 CTF markets use clobTokenIds.
- if(m.version==='v2'&&Array.isArray(m.positionIds))return m.positionIds;
- return arr(m.clobTokenIds);
+ return arr(m.clobTokenIds||m.clob_token_ids||m.positionIds);
 }
 function marketFromEvent(event,c){
  if(!event||!Array.isArray(event.markets))return null;
@@ -166,10 +219,10 @@ function marketFromEvent(event,c){
  for(const m of event.markets){
   const outcomes=arr(m.outcomes).map(x=>String(x).toLowerCase());
   const ids=tokenIds(m);
-  const upIndex=outcomes.indexOf('up');
-  const downIndex=outcomes.indexOf('down');
+  const ui=outcomes.indexOf('up');
+  const di=outcomes.indexOf('down');
 
-  if(upIndex<0||downIndex<0||!ids[upIndex]||!ids[downIndex])continue;
+  if(ui<0||di<0||!ids[ui]||!ids[di])continue;
   if(m.closed||m.archived||m.active===false)continue;
   if(m.enableOrderBook===false)continue;
 
@@ -177,14 +230,12 @@ function marketFromEvent(event,c){
   if(!Number.isFinite(end)||end<=now())continue;
 
   return {
-   coin:c,
-   slug:event.slug,
+   coin:c,slug:event.slug,
    question:m.question||event.title||event.slug,
-   end,
-   up:String(ids[upIndex]),
-   down:String(ids[downIndex]),
-   marketId:m.id,
-   url:'https://polymarket.com/event/'+event.slug
+   end,up:String(ids[ui]),down:String(ids[di]),
+   marketId:m.id,url:'https://polymarket.com/event/'+event.slug,
+   outcomes, outcomePrices:arr(m.outcomePrices),
+   market:m
   };
  }
  return null;
@@ -199,9 +250,7 @@ async function fetchEvent(slug){
 
 async function findCoinMarket(c){
  const base=cycleStart();
- const offsets=[0,-900,900];
-
- for(const offset of offsets){
+ for(const offset of [0,-900,900]){
   const slug=eventSlug(c,base+offset);
   try{
    const event=await fetchEvent(slug);
@@ -218,14 +267,14 @@ async function discover(){
  if(S.refreshing)return;
  S.refreshing=true;
  status('polyStatus','POLYMARKET: SEARCHING',false);
- $('discovery').textContent='Checking exact event slugs for BTC, ETH, SOL and ZEC…';
+ $('discovery').textContent='Checking exact 15-minute event slugs…';
 
  try{
   const results=await Promise.all(COINS.map(findCoinMarket));
   const found={};
-  for(let i=0;i<COINS.length;i++){
+
+  for(let i=0;i<COINS.length;i++)
    if(results[i])found[COINS[i]]=results[i];
-  }
 
   S.markets=found;
   S.tokens={};
@@ -245,17 +294,17 @@ async function discover(){
   if(ids.length){
    status('polyStatus','POLYMARKET: '+Object.keys(found).length+' COINS FOUND',true);
    connectMarketStream(ids);
-   log('Found '+ids.length+' outcome tokens across '+Object.keys(found).length+' coins.');
+   log('Found '+ids.length+' outcome tokens.');
   }else{
    status('polyStatus','POLYMARKET: NO EVENTS FOUND',false);
    status('wsStatus','CONTRACT STREAM: WAITING',false);
-   log('No active events found. Will retry shortly.');
+   log('No active events found. Retrying.');
   }
   render();
  }catch(e){
   status('polyStatus','POLYMARKET: ERROR',false);
   $('discovery').textContent=e.message;
-  log('Market discovery error: '+e.message);
+  log('Discovery error: '+e.message);
  }finally{
   S.refreshing=false;
  }
@@ -306,14 +355,13 @@ function connectMarketStream(ids){
  ws.onclose=()=>{
   status('wsStatus','CONTRACT STREAM: RECONNECTING',false);
   setTimeout(()=>{
-   if(!document.hidden&&Object.keys(S.tokens).length)connectMarketStream(Object.keys(S.tokens));
+   if(!document.hidden&&Object.keys(S.tokens).length)
+    connectMarketStream(Object.keys(S.tokens));
   },3000);
  };
 }
 
 function handleMessage(m){
- // Current market feed events use top-level fields.
- // Also accept nested payloads for alternate event wrappers.
  if(m.payload){
   handleMessage({...m.payload,type:m.type||m.event_type||m.payload.type});
   return;
@@ -337,9 +385,15 @@ function handleMessage(m){
   const old=S.books[id]||{};
   const bid=m.best_bid??m.bestBid;
   const ask=m.best_ask??m.bestAsk;
-  S.books[id]={...old,bid:bid==null?old.bid:+bid,ask:ask==null?old.ask:+ask,at:now()};
+  S.books[id]={
+   ...old,
+   bid:bid==null?old.bid:+bid,
+   ask:ask==null?old.ask:+ask,
+   at:now()
+  };
   const b=S.books[id];
-  if(Number.isFinite(b.bid)&&Number.isFinite(b.ask))record(id,(b.bid+b.ask)/2);
+  if(Number.isFinite(b.bid)&&Number.isFinite(b.ask))
+   record(id,(b.bid+b.ask)/2);
  }
 
  if(type==='price_change'){
@@ -354,7 +408,8 @@ function handleMessage(m){
     at:now()
    };
    const b=S.books[id];
-   if(Number.isFinite(b.bid)&&Number.isFinite(b.ask))record(id,(b.bid+b.ask)/2);
+   if(Number.isFinite(b.bid)&&Number.isFinite(b.ask))
+    record(id,(b.bid+b.ask)/2);
   }
  }
 
@@ -365,30 +420,31 @@ function handleMessage(m){
  }
 }
 
+function directionFor(meta,delta){
+ const rises=delta>0;
+ return meta.side==='UP'?(rises?'UP':'DOWN'):(rises?'DOWN':'UP');
+}
+
 function record(id,p){
  if(!S.tokens[id]||!Number.isFinite(p)||p<=0||p>=1)return;
  const h=S.hist[id]||(S.hist[id]=[]);
- const t=now();
- const last=h[h.length-1];
+ const t=now(),last=h[h.length-1];
  if(last&&t-last.t<150)return;
  h.push({t,p});
  while(h.length&&t-h[0].t>20*60*1000)h.shift();
- detectImpulse(id,p,t);
-}
 
-function directionFor(meta,delta){
- // A rising UP contract implies bullish coin direction.
- // A rising DOWN contract implies bearish coin direction.
- const rises=delta>0;
- return meta.side==='UP'?(rises?'UP':'DOWN'):(rises?'DOWN':'UP');
+ checkEpisodes(id,p,t);
+ detectImpulse(id,p,t);
+ checkTargetTrades(id);
 }
 
 function detectImpulse(id,p,t){
  const meta=S.tokens[id],h=S.hist[id];
  if(!meta||h.length<2)return;
 
- const threshold=Math.max(0.01,(+$('threshold').value||8)/100);
+ const threshold=Math.max(.01,(+$('threshold').value||8)/100);
  let base=null;
+
  for(let i=h.length-2;i>=0;i--){
   if(t-h[i].t>=900&&t-h[i].t<=3500){base=h[i];break}
  }
@@ -402,81 +458,134 @@ function detectImpulse(id,p,t){
  h.lastImpulse=t;
 
  const dir=directionFor(meta,delta);
- const windowMs=Math.max(2,+$('window').value||15)*1000;
-
- // Resolve old episodes before adding new ones.
  expireEpisodes(t);
 
+ // If this coin is the follower in an existing episode,
+ // checkEpisodes will close that episode and record its delay.
+ // If it is a leader, open new episodes for all other coins.
  for(const follower of COINS){
   if(follower===meta.coin)continue;
-  const target=S.markets[follower];
-  if(!target)continue;
+  const market=S.markets[follower];
+  if(!market)continue;
 
-  const token=dir==='UP'?target.up:target.down;
-  const th=S.tokens[token];
-  if(!th)continue;
-
-  const hist=S.hist[token]||[];
-  const start=hist.length?hist[hist.length-1].p:null;
+  const followerToken=dir==='UP'?market.up:market.down;
+  const fh=S.hist[followerToken]||[];
+  const start=fh.length?fh[fh.length-1].p:null;
 
   S.pending.push({
    leader:meta.coin,
    follower,
    dir,
-   token,
+   token:followerToken,
    start,
    t,
-   deadline:t+windowMs,
+   deadline:t+Math.max(2,+$('window').value||15)*1000,
    threshold
   });
  }
 
- log(meta.coin+' '+meta.side+' contract impulse; underlying direction '+dir+'.');
+ // The leader impulse itself is not a trade.
+ log(meta.coin+' '+meta.side+' contract impulse; coin direction '+dir+'.');
 }
 
-function expireEpisodes(t){
- for(let i=S.pending.length-1;i>=0;i--){
-  const p=S.pending[i];
-  if(t>p.deadline){
-   S.stats[p.leader+'>'+p.follower].losses++;
-   S.pending.splice(i,1);
-  }
- }
-}
-
-function checkFollowers(id,p,t){
- const meta=S.tokens[id];
- if(!meta)return;
-
+function checkEpisodes(id,p,t){
  for(let i=S.pending.length-1;i>=0;i--){
   const ep=S.pending[i];
   if(ep.token!==id||t<=ep.t||t>ep.deadline)continue;
 
-  const h=S.hist[id]||[];
-  const earlier=h.find(x=>x.t>=ep.t);
-  if(!earlier)continue;
+  if(ep.start===null){
+   ep.start=p;
+   continue;
+  }
 
-  if(p-earlier.p>=ep.threshold){
-   const s=S.stats[ep.leader+'>'+ep.follower];
-   s.wins++;
-   s.delays.push(t-ep.t);
-   if(s.delays.length>100)s.delays.shift();
+  if(p-ep.start>=ep.threshold){
+   const st=S.stats[ep.leader+'>'+ep.follower];
+   st.wins++;
+   st.delays.push(t-ep.t);
+   if(st.delays.length>100)st.delays.shift();
+
    S.pending.splice(i,1);
    log(ep.leader+' → '+ep.follower+' follow-through in '+((t-ep.t)/1000).toFixed(1)+'s.');
+
+   // Create a paper trade only when the follower has moved
+   // in the matching direction and a fresh order book exists.
+   createPaperTrade(ep);
   }
  }
 }
 
-// Patch record so follower checks happen after history is updated.
-const originalRecord=record;
-record=function(id,p){
- originalRecord(id,p);
- checkFollowers(id,p,now());
-};
+function expireEpisodes(t){
+ for(let i=S.pending.length-1;i>=0;i--){
+  const ep=S.pending[i];
+  if(t>ep.deadline){
+   S.stats[ep.leader+'>'+ep.follower].losses++;
+   S.pending.splice(i,1);
+  }
+ }
+}
+
+function createPaperTrade(ep){
+ const m=S.markets[ep.follower];
+ if(!m)return;
+
+ const token=ep.dir==='UP'?m.up:m.down;
+ const book=S.books[token];
+
+ if(!book||!Number.isFinite(book.ask)||!Number.isFinite(book.bid))return;
+ if(now()-book.at>5000||book.ask<=0||book.ask>=1)return;
+ if(book.ask-book.bid>.08)return;
+ if(m.end<=now()+90000)return;
+
+ // Avoid duplicate simulated positions in the same contract.
+ if(S.trades.some(t=>t.token===token&&t.marketId===m.marketId&&!t.settlementResult))return;
+
+ const entry=book.ask;
+ const trade={
+  id:Date.now()+'-'+Math.random().toString(36).slice(2,7),
+  coin:ep.follower,
+  direction:ep.dir,
+  leader:ep.leader,
+  token,
+  marketId:m.marketId,
+  slug:m.slug,
+  marketEnd:m.end,
+  entry,
+  target:Math.min(.999,entry*1.25),
+  entryTime:now(),
+  targetResult:'OPEN',
+  targetExit:null,
+  targetReturn:null,
+  settlementResult:'OPEN',
+  settlementChecked:false
+ };
+
+ S.trades.unshift(trade);
+ S.trades=S.trades.slice(0,300);
+ save();
+
+ log('PAPER TRADE: '+trade.coin+' '+trade.direction+' @ '+entry.toFixed(3));
+ beepIfEnabled(trade.direction);
+}
+
+function checkTargetTrades(id){
+ const book=S.books[id];
+ if(!book||!Number.isFinite(book.bid)||now()-book.at>7000)return;
+
+ for(const trade of S.trades){
+  if(trade.token!==id||trade.targetResult!=='OPEN')continue;
+
+  if(book.bid>=trade.target){
+   trade.targetResult='WIN';
+   trade.targetExit=book.bid;
+   trade.targetReturn=(book.bid/trade.entry-1)*100;
+   log('25% TARGET HIT: '+trade.coin+' '+trade.direction+' ('+trade.targetReturn.toFixed(1)+'% gross).');
+   save();
+  }
+ }
+}
 
 async function refreshBooks(){
- const ids=Object.keys(S.tokens);
- for(const id of ids){
+ for(const id of Object.keys(S.tokens)){
   try{
    const r=await fetch('https://clob.polymarket.com/book?token_id='+encodeURIComponent(id),{cache:'no-store'});
    if(!r.ok)continue;
@@ -485,9 +594,55 @@ async function refreshBooks(){
    const asks=(b.asks||[]).map(x=>+x.price).filter(Number.isFinite);
    const bid=bids.length?Math.max(...bids):null;
    const ask=asks.length?Math.min(...asks):null;
+
    S.books[id]={bid,ask,at:now()};
    if(bid!==null&&ask!==null)record(id,(bid+ask)/2);
   }catch{}
+ }
+}
+
+async function checkSettlements(){
+ const open=S.trades.filter(t=>t.settlementResult==='OPEN');
+ const slugs=[...new Set(open.map(t=>t.slug))];
+
+ for(const slug of slugs){
+  try{
+   const event=await fetchEvent(slug);
+   const markets=event.markets||[];
+
+   for(const trade of open.filter(t=>t.slug===slug)){
+    const m=markets.find(x=>String(x.id)===String(trade.marketId));
+    if(!m)continue;
+
+    const outcomes=arr(m.outcomes).map(x=>String(x).toLowerCase());
+    const prices=arr(m.outcomePrices).map(Number);
+    const chosen=trade.direction.toLowerCase();
+    const index=outcomes.indexOf(chosen);
+
+    if(index<0||!Number.isFinite(prices[index]))continue;
+
+    const resolved=!!(m.closed||m.resolved||event.closed);
+    if(!resolved)continue;
+
+    // Gamma's resolved outcome price should be approximately 1
+    // for the winning outcome and 0 for the losing outcome.
+    if(prices[index]>.95){
+     trade.settlementResult='WIN';
+    }else if(prices[index]<.05){
+     trade.settlementResult='LOSS';
+    }else{
+     continue;
+    }
+
+    trade.settlementChecked=true;
+    trade.settlementTime=now();
+
+    log('SETTLEMENT '+trade.coin+' '+trade.direction+': '+trade.settlementResult);
+    save();
+   }
+  }catch(e){
+   // A temporarily unavailable event is retried on the next poll.
+  }
  }
 }
 
@@ -501,7 +656,8 @@ function topPair(){
  for(const a of COINS)for(const b of COINS)if(a!==b){
   const s=pairStats(a,b);
   if(s.n<(+$('minimum').value||5)||s.delay===null)continue;
-  if(!best||s.rate>best.rate||(s.rate===best.rate&&s.delay<best.delay))best={a,b,...s};
+  if(!best||s.rate>best.rate||(s.rate===best.rate&&s.delay<best.delay))
+   best={a,b,...s};
  }
  return best;
 }
@@ -523,6 +679,61 @@ function oneMinuteDelta(id){
  const base=[...h].reverse().find(x=>last.t-x.t>=60000);
  return base?(last.p-base.p)*100:null;
 }
+
+function rate(w,l){
+ return w+l?fmt(100*w/(w+l),1)+'%':'—';
+}
+function renderScoreboard(){
+ const targetWins=S.trades.filter(t=>t.targetResult==='WIN').length;
+ const targetLosses=S.trades.filter(t=>t.targetResult==='LOSS').length;
+ const settleWins=S.trades.filter(t=>t.settlementResult==='WIN').length;
+ const settleLosses=S.trades.filter(t=>t.settlementResult==='LOSS').length;
+ const open=S.trades.filter(t=>t.settlementResult==='OPEN').length;
+
+ $('targetWins').textContent=targetWins;
+ $('targetRate').textContent=rate(targetWins,targetLosses);
+ $('settleWins').textContent=settleWins;
+ $('settleLosses').textContent=settleLosses;
+ $('settleRate').textContent=rate(settleWins,settleLosses);
+ $('openTrades').textContent=open;
+
+ const up=S.trades.filter(t=>t.direction==='UP');
+ const down=S.trades.filter(t=>t.direction==='DOWN');
+
+ $('upRate').textContent=rate(
+  up.filter(t=>t.settlementResult==='WIN').length,
+  up.filter(t=>t.settlementResult==='LOSS').length
+ );
+ $('downRate').textContent=rate(
+  down.filter(t=>t.settlementResult==='WIN').length,
+  down.filter(t=>t.settlementResult==='LOSS').length
+ );
+}
+
+function renderHistory(){
+ const rows=S.trades.slice(0,40).map(t=>{
+  const cls=t.direction==='UP'?'up':'down';
+  const target=t.targetResult==='WIN'?
+   '<span class="up">WIN</span>':
+   t.targetResult==='LOSS'?'<span class="down">LOSS</span>':'<span class="tag">OPEN</span>';
+
+  const settlement=t.settlementResult==='WIN'?
+   '<span class="up">WIN</span>':
+   t.settlementResult==='LOSS'?'<span class="down">LOSS</span>':'<span class="tag">PENDING</span>';
+
+  return `<tr>
+   <td><span class="${cls}">${t.coin} ${t.direction}</span><br><span class="small">${t.leader} → ${t.coin}</span></td>
+   <td>${fmt(t.entry,3)}</td>
+   <td>${fmt(t.target,3)}</td>
+   <td>${target}</td>
+   <td>${settlement}</td>
+  </tr>`;
+ }).join('');
+
+ $('history').innerHTML=rows||'<tr><td colspan="5">No paper trades yet.</td></tr>';
+ $('historyNote').textContent=S.trades.length+' saved simulated trades. History is stored on this device/browser.';
+}
+
 function render(){
  $('clock').textContent=new Date().toLocaleTimeString();
 
@@ -538,8 +749,8 @@ function render(){
   if(!m)return `<tr><td>${c}</td><td>—</td><td>—</td><td>—</td><td>NOT FOUND</td></tr>`;
   return `<tr>
    <td>${c}</td>
-   <td>${fmt(price(m.up)*100,1)}%</td>
-   <td>${fmt(price(m.down)*100,1)}%</td>
+   <td class="up">${fmt(price(m.up)*100,1)}%</td>
+   <td class="down">${fmt(price(m.down)*100,1)}%</td>
    <td>${fmt(oneMinuteDelta(m.up),1)}¢</td>
    <td><a href="${m.url}" target="_blank">OPEN ↗</a></td>
   </tr>`;
@@ -565,39 +776,27 @@ function render(){
   $('rate').textContent='Need samples';
  }
 
- // A historical relationship is not itself a trade signal.
- // Require a live, fresh, reasonably tight follower order book.
- let eligible=null;
- if(best){
-  const m=S.markets[best.b];
-  const b=m&&S.books[m.up];
-  if(m&&b&&b.bid!==null&&b.ask!==null&&now()-b.at<5000&&b.ask>b.bid&&b.ask-b.bid<=.08&&m.end>now()+90000){
-   eligible={...best,m,b};
-  }
- }
+ $('call').textContent='NO TRADE';
+ $('call').className='callbig';
+ $('reason').textContent=best?
+  `Best historical pair: ${best.a} → ${best.b}. Waiting for a new confirmed follower impulse and verified order book.`:
+  'Collecting completed timing observations. A historical pair needs enough samples before it can qualify.';
 
- if(eligible){
-  $('call').textContent='WATCH '+eligible.b+' FOLLOWING '+eligible.a;
-  $('reason').textContent='Historical timing relationship detected. This is a WATCH signal only; catch-up is not guaranteed.';
-  $('entry').textContent='Follower UP best ask: '+fmt(eligible.b.ask,3)+' | illustrative 25% gross target: '+fmt(eligible.b.ask*1.25,3)+' | current bid: '+fmt(eligible.b.bid,3)+'. Check liquidity and fees.';
-  const key=eligible.a+'>'+eligible.b;
-  if(S.sound&&S.lastAlert!==key){S.lastAlert=key;beep()}
- }else{
-  $('call').textContent='NO TRADE';
-  $('reason').textContent=best?
-   'A historical pair exists, but a fresh matching order book and market checks are not satisfied.':
-   'Collecting completed lead/lag episodes. Need both successful and expired observations.';
-  $('entry').textContent='No verified entry available. No automatic orders are placed.';
- }
+ $('entry').textContent='Paper trades are created only after a follower confirms the matching direction and a fresh order book is available.';
+
+ renderScoreboard();
+ renderHistory();
 }
 
 let audio=null;
-function beep(){
+function beepIfEnabled(dir){
+ if(!S.sound)return;
  try{
   audio=audio||new(window.AudioContext||window.webkitAudioContext)();
   const o=audio.createOscillator(),g=audio.createGain();
-  o.connect(g);g.connect(audio.destination);o.frequency.value=880;g.gain.value=.06;
-  o.start();o.stop(audio.currentTime+.18);
+  o.connect(g);g.connect(audio.destination);
+  o.frequency.value=dir==='UP'?880:330;
+  g.gain.value=.06;o.start();o.stop(audio.currentTime+.2);
  }catch{}
 }
 
@@ -605,7 +804,7 @@ $('refresh').onclick=discover;
 $('sound').onclick=()=>{
  S.sound=!S.sound;
  $('sound').textContent=S.sound?'Alerts: ON':'Enable alerts';
- if(S.sound)beep();
+ beepIfEnabled('UP');
 };
 
 document.addEventListener('visibilitychange',()=>{
@@ -619,12 +818,18 @@ window.addEventListener('online',()=>{connectCoins();discover()});
 
 connectCoins();
 discover();
+
 setInterval(()=>{
  if(S.polyWS&&S.polyWS.readyState===1)S.polyWS.send('PING');
 },10000);
+
 setInterval(refreshBooks,5000);
 setInterval(discover,30000);
-setInterval(()=>{expireEpisodes(now());render()},500);
+setInterval(checkSettlements,15000);
+setInterval(()=>{
+ expireEpisodes(now());
+ render();
+},500);
 
 })();
 </script>
