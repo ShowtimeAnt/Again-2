@@ -39,6 +39,7 @@ button.danger{color:var(--red)}
  <div>
   <h1>EYE<span>TRADE</span></h1>
   <div class="sub">DYNAMIC LEAD-LAG • BTC / ETH / SOL / ZEC</div>
+  <div class="sub">ZEC FOLLOWER ONLY • BTC / ETH / SOL LEADERS</div>
  </div>
  <div class="status" id="status">STARTING</div>
 </header>
@@ -62,7 +63,7 @@ button.danger{color:var(--red)}
 <div class="panel">
  <div class="section">ALL FOUR COINS — LIVE MOVEMENT</div>
  <div id="coins"></div>
- <div class="small">Every coin can lead. No permanent BTC assumption.</div>
+ <div class="small">BTC, ETH and SOL can lead. ZEC is follower-only.</div>
 </div>
 
 <div class="panel">
@@ -106,7 +107,7 @@ button.danger{color:var(--red)}
 </div>
 
 <div class="footer">
- AUTOMATIC START • DYNAMIC LEADER DETECTION • PAPER MODE ONLY<br>
+ AUTOMATIC START • ZEC FOLLOWER ONLY • PAPER MODE<br>
  +25% contract target • -10% stop • $10 simulated position<br>
  Browser must remain active for continuous live monitoring.
 </div>
@@ -114,9 +115,10 @@ button.danger{color:var(--red)}
 <script>
 "use strict";
 
-/* SETTINGS */
 const CFG={
  coins:["BTC","ETH","SOL","ZEC"],
+ leaders:["BTC","ETH","SOL"],
+ followers:["BTC","ETH","SOL","ZEC"],
  lookback:15000,
  leaderThreshold:0.035,
  followerGap:0.015,
@@ -257,8 +259,10 @@ function move(coin){
  return ((now.p-base.p)/base.p)*100;
 }
 
-/* DYNAMIC LEADER DETECTION */
+/* ONLY BTC, ETH AND SOL CAN LEAD */
 function impulse(coin){
+ if(!CFG.leaders.includes(coin))return null;
+
  const a=prices[coin];
  if(!a||a.length<3)return null;
  const now=a[a.length-1];
@@ -282,65 +286,35 @@ function impulse(coin){
  return {coin,direction:dir,move:total,crossedAt:crossed};
 }
 function findLeader(){
- const list=CFG.coins.map(impulse).filter(Boolean);
+ const list=CFG.leaders.map(impulse).filter(Boolean);
  if(!list.length)return null;
  list.sort((a,b)=>a.crossedAt-b.crossedAt);
  return list[0];
 }
 
-/* POLYMARKET OUTCOME / TOKEN PARSING */
-function parseObject(v){
- if(v&&typeof v==="object")return v;
- if(typeof v==="string"){
-  try{return JSON.parse(v);}catch(e){}
- }
- return null;
-}
+/* POLYMARKET TOKEN PARSING */
 function tokenMap(m){
  const labels=safeArray(m.outcomes);
  let ids=[];
-
  if(String(m.version).toLowerCase()==="v2"){
   ids=safeArray(m.positionIds);
  }else{
   ids=safeArray(m.clobTokenIds);
  }
-
- /* Some API responses expose outcome objects directly. */
- if(!labels.length&&m.outcomes&&typeof m.outcomes==="object"&&!Array.isArray(m.outcomes)){
-  const o=m.outcomes;
-  const up=o.up||o.Up||o.yes||o.Yes;
-  const down=o.down||o.Down||o.no||o.No;
-  const getId=x=>typeof x==="string"?x:(x?.positionId||x?.tokenId||x?.token_id||null);
-  if(up&&down)return {up:getId(up),down:getId(down)};
- }
-
- /* Alternate token-array response shape. */
- if(!ids.length&&Array.isArray(m.tokens)){
-  const t=m.tokens;
-  const getToken=x=>x?.position_id||x?.positionId||x?.token_id||x?.tokenId;
-  const up=t.find(x=>/^(up|yes)$/i.test(String(x.outcome||x.label||"")));
-  const down=t.find(x=>/^(down|no)$/i.test(String(x.outcome||x.label||"")));
-  if(up&&down)return {up:getToken(up),down:getToken(down)};
- }
-
  if(!labels.length||!ids.length||labels.length!==ids.length)return null;
 
  const normalized=labels.map(x=>String(x).trim().toLowerCase());
  const upIndex=normalized.findIndex(x=>x==="up"||x==="yes");
  const downIndex=normalized.findIndex(x=>x==="down"||x==="no");
 
- if(upIndex<0||downIndex<0)return null;
- if(!ids[upIndex]||!ids[downIndex])return null;
-
+ if(upIndex<0||downIndex<0||!ids[upIndex]||!ids[downIndex])return null;
  return {up:String(ids[upIndex]),down:String(ids[downIndex])};
 }
 function isUsableMarket(m){
  if(!m||m.closed===true||m.active===false)return false;
  if(m.enableOrderBook===false)return false;
  const ids=tokenMap(m);
- if(!ids?.up||!ids?.down)return false;
- return true;
+ return !!(ids?.up&&ids?.down);
 }
 
 /* CURRENT 15-MINUTE EVENT LOOKUP */
@@ -411,16 +385,12 @@ async function discoverOneCoin(coin,cycle){
   }catch(e){errors.push("market slug: "+e.message);}
  }
 
- /* Use the event's nested market even if its labels/IDs are not usable;
-    report the parsing problem rather than hiding it. */
  const usable=candidates.filter(m=>isUsableMarket(m)&&marketMatchesCoin(m,coin));
  if(usable.length){
   const selected=usable.find(m=>m.active!==false)||usable[0];
-  const ids=tokenMap(selected);
-  return {coin,market:selected,ids,source:"exact event slug"};
+  return {coin,market:selected,ids:tokenMap(selected),source:"exact event slug"};
  }
 
- /* Last-resort fallback: search active markets and match the exact cycle slug. */
  try{
   const url="https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=100";
   const data=await fetchJSON(url);
@@ -429,24 +399,19 @@ async function discoverOneCoin(coin,cycle){
     String(m.slug||"").toLowerCase()===slug&&
     isUsableMarket(m)&&marketMatchesCoin(m,coin)
    );
-   if(match){
-    return {coin,market:match,ids:tokenMap(match),source:"active market fallback"};
-   }
+   if(match)return {coin,market:match,ids:tokenMap(match),source:"active market fallback"};
   }
  }catch(e){errors.push("active fallback: "+e.message);}
 
  const first=candidates[0];
  if(first){
-  const outcomes=JSON.stringify(first.outcomes??"missing");
-  const version=first.version||"unknown";
-  const idFields="clobTokenIds="+(first.clobTokenIds?"present":"missing")+
-   ", positionIds="+(first.positionIds?"present":"missing");
-  throw new Error(coin+" event found, but token parsing failed. Version "+version+
-   "; outcomes "+outcomes+"; "+idFields);
+  throw new Error(coin+" event found, but token parsing failed. Version "+
+   (first.version||"unknown")+"; outcomes="+JSON.stringify(first.outcomes??"missing")+
+   "; clobTokenIds="+(first.clobTokenIds?"present":"missing")+
+   "; positionIds="+(first.positionIds?"present":"missing"));
  }
  throw new Error(coin+" event not found. "+errors.join(" | "));
 }
-
 async function discoverMarkets(){
  if(discoveryBusy)return;
  discoveryBusy=true;
@@ -464,19 +429,12 @@ async function discoverMarkets(){
    delete books[c];
   }
 
-  const good=[];
-  const bad=[];
+  const good=[],bad=[];
   for(const r of results){
    if(r.market){
-    markets[r.coin]={
-     ...r.market,
-     _upToken:r.ids.up,
-     _downToken:r.ids.down
-    };
+    markets[r.coin]={...r.market,_upToken:r.ids.up,_downToken:r.ids.down};
     good.push(r.coin+" ("+r.source+")");
-   }else{
-    bad.push(r.coin+": "+r.error);
-   }
+   }else bad.push(r.coin+": "+r.error);
   }
 
   lastMarketRefresh=Date.now();
@@ -485,7 +443,7 @@ async function discoverMarkets(){
   diagnostic(count+" markets found. "+(bad.length?bad.join(" | "):"All four markets discovered."));
   if(count)log("Markets discovered: "+good.join(", "));
   if(bad.length)bad.forEach(x=>log("DISCOVERY: "+x));
-  if(!count)log("No usable markets found in this cycle. See diagnostics above.");
+  if(!count)log("No usable markets found. See diagnostics.");
   await refreshBooks();
  }catch(e){
   feed("marketStatus","API ERROR",false);
@@ -504,8 +462,7 @@ function best(levels,side){
  return side==="bid"?Math.max(...v):Math.min(...v);
 }
 async function getBook(token){
- const url="https://clob.polymarket.com/book?token_id="+encodeURIComponent(token);
- return fetchJSON(url);
+ return fetchJSON("https://clob.polymarket.com/book?token_id="+encodeURIComponent(token));
 }
 async function refreshBooks(){
  if(bookBusy)return;
@@ -516,9 +473,7 @@ async function refreshBooks(){
    const m=markets[coin];
    if(!m)return;
    try{
-    const [up,down]=await Promise.all([
-     getBook(m._upToken),getBook(m._downToken)
-    ]);
+    const [up,down]=await Promise.all([getBook(m._upToken),getBook(m._downToken)]);
     books[coin]={
      up:{bid:best(up.bids,"bid"),ask:best(up.asks,"ask"),token:m._upToken},
      down:{bid:best(down.bids,"bid"),ask:best(down.asks,"ask"),token:m._downToken},
@@ -530,32 +485,26 @@ async function refreshBooks(){
    }
   }));
 
-  const n=CFG.coins.filter(c=>
-   books[c]&&books[c].up&&books[c].down
-  ).length;
+  const n=CFG.coins.filter(c=>books[c]).length;
   feed("bookStatus",n+"/4 BOOKS",n>0);
   if(errors.length){
    errors.forEach(x=>log("ORDER BOOK: "+x));
-   diagnostic("Markets found; book errors: "+errors.join(" | "));
-  }else if(n){
-   diagnostic("Markets and order books connected: "+n+"/4.");
-  }else{
-   diagnostic("Markets found, but no usable order books yet. Check active market liquidity.");
-  }
- }finally{
-  bookBusy=false;
- }
+   diagnostic("Book errors: "+errors.join(" | "));
+  }else if(n)diagnostic("Markets and order books connected: "+n+"/4.");
+  else diagnostic("Markets found, but no usable books yet.");
+ }finally{bookBusy=false;}
 }
 
-/* FIND A LAGGING FOLLOWER */
+/* LAGGING FOLLOWER — ZEC INCLUDED */
 function getSignal(){
  const leader=findLeader();
  latestLeader=leader;
  if(!leader)return null;
 
  let bestSignal=null;
- for(const coin of CFG.coins){
+ for(const coin of CFG.followers){
   if(coin===leader.coin)continue;
+
   const followerMove=move(coin);
   if(followerMove===null)continue;
 
@@ -565,7 +514,8 @@ function getSignal(){
   const gap=Math.abs(leader.move)-Math.abs(followerMove);
   if(gap<CFG.followerGap)continue;
 
-  const followerImpulse=impulse(coin);
+  /* Only leader coins can be checked for earlier impulse. */
+  const followerImpulse=CFG.leaders.includes(coin)?impulse(coin):null;
   if(followerImpulse&&followerImpulse.crossedAt<leader.crossedAt)continue;
 
   const b=books[coin];
@@ -584,9 +534,7 @@ function getSignal(){
 }
 
 /* PAPER TRADES */
-function currentWindow(){
- return String(Math.floor(Date.now()/900000));
-}
+function currentWindow(){return String(Math.floor(Date.now()/900000));}
 function canEnter(){
  const key=currentWindow();
  state.windowCounts[key]=state.windowCounts[key]||0;
@@ -607,14 +555,11 @@ function enterTrade(s){
  const t={
   id:Date.now()+"_"+Math.random().toString(36).slice(2,7),
   leader:s.leader,coin:s.coin,direction:s.direction,
-  entry,current:entry,
-  marketId:String(s.market.id),
+  entry,current:entry,marketId:String(s.market.id),
   endDate:s.market.endDate||s.market.end_date||null,
   marketQuestion:s.market.question||"",
-  token:s.contract.token,
-  openedAt:Date.now(),
-  status:"OPEN",
-  paperValue:CFG.paperValue
+  token:s.contract.token,openedAt:Date.now(),
+  status:"OPEN",paperValue:CFG.paperValue
  };
  state.trades.push(t);
  const key=currentWindow();
@@ -638,17 +583,13 @@ async function checkSettlement(t){
  try{
   const m=await fetchJSON("https://gamma-api.polymarket.com/markets/"+encodeURIComponent(t.marketId));
   if(!m.closed)return;
-
   const labels=safeArray(m.outcomes).map(x=>String(x).toLowerCase());
   const values=safeArray(m.outcomePrices).map(Number);
   const wanted=t.direction==="UP"?["up","yes"]:["down","no"];
   const i=labels.findIndex(x=>wanted.includes(x));
   if(i<0||!Number.isFinite(values[i]))return;
-  const won=values[i]>.95;
-  closeTrade(t,won?"SETTLED WIN":"SETTLED LOSS",values[i],"Market settlement checked");
- }catch(e){
-  console.warn("Settlement check:",e);
- }
+  closeTrade(t,values[i]>.95?"SETTLED WIN":"SETTLED LOSS",values[i],"Market settlement checked");
+ }catch(e){}
 }
 async function updateTrades(){
  for(const t of state.trades.filter(x=>x.status==="OPEN")){
@@ -659,9 +600,7 @@ async function updateTrades(){
    const ret=(side.bid-t.entry)/t.entry*100;
    if(ret>=CFG.target)closeTrade(t,"TARGET HIT",side.bid,"Contract reached +25% target");
    else if(ret<=-CFG.stop)closeTrade(t,"STOP HIT",side.bid,"Contract reached -10% stop");
-  }else{
-   await checkSettlement(t);
-  }
+  }else await checkSettlement(t);
  }
  save();
 }
@@ -670,7 +609,8 @@ async function updateTrades(){
 function renderPrices(){
  document.getElementById("coins").innerHTML=CFG.coins.map(c=>{
   const a=prices[c],p=a.length?a[a.length-1].p:null,m=move(c);
-  return `<div class="coin"><div><strong>${c}</strong><div class="small">${p?money(p):"Waiting for price"}</div></div><div class="price ${m>0?"green":m<0?"red":""}">${m===null?"--":pct(m)}<div class="small">15-second move</div></div></div>`;
+  const role=CFG.leaders.includes(c)?"LEADER / FOLLOWER":"FOLLOWER ONLY";
+  return `<div class="coin"><div><strong>${c}</strong><div class="small">${role} • ${p?money(p):"Waiting for price"}</div></div><div class="price ${m>0?"green":m<0?"red":""}">${m===null?"--":pct(m)}<div class="small">15-second move</div></div></div>`;
  }).join("");
 }
 function renderSignal(){
@@ -678,14 +618,14 @@ function renderSignal(){
  document.getElementById("leader").textContent=l?l.coin+" "+l.direction:"--";
  document.getElementById("leaderMove").textContent=l?pct(l.move):"--";
  document.getElementById("leaderReason").textContent=l?
-  l.coin+" crossed the movement threshold first in the current observation window.":
-  "Waiting for a qualifying move.";
+  l.coin+" crossed the movement threshold first. ZEC is excluded from leader selection.":
+  "Waiting for a qualifying BTC, ETH or SOL move.";
 
  const call=document.getElementById("signal");
  if(!s){
   call.textContent="NO CONFIRMED SIGNAL";
   call.className="signal yellow";
-  document.getElementById("reason").textContent="Waiting for a leader, a same-direction lagging follower, and a valid order book.";
+  document.getElementById("reason").textContent="Waiting for a leader, same-direction lagging follower and available order book.";
   ["pair","direction","lag","entry"].forEach(id=>document.getElementById(id).textContent="--");
   return;
  }
@@ -732,9 +672,7 @@ async function scan(){
   if(latestSignal)enterTrade(latestSignal);
   await updateTrades();
   render();
- }catch(e){
-  log("Scan error: "+e.message);
- }
+ }catch(e){log("Scan error: "+e.message);}
 }
 function clearHistory(){
  if(!confirm("Delete all saved EyeTrade history?"))return;
@@ -745,7 +683,8 @@ async function start(){
  if(started)return;
  started=true;
  status("AUTO STARTING");
- log("EyeTrade v18 started. All four coins can lead.");
+ log("EyeTrade started. ZEC is follower-only.");
+ log("Allowed leaders: BTC, ETH and SOL.");
  connectPrices();
  await discoverMarkets();
  scan();
@@ -774,8 +713,6 @@ document.addEventListener("visibilitychange",()=>{
  }
 });
 window.addEventListener("beforeunload",save);
-
-/* AUTO START */
 start();
 </script>
 </body>
