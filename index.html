@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EyeTrade V35 — Lock-In Alerts</title>
+<title>EyeTrade V36 — Hourly Market Repair</title>
 <style>
 :root{
  --bg:#080b12;--panel:#121a29;--panel2:#1a2639;
@@ -52,16 +51,8 @@ button:active{transform:scale(.98)}
 .engineStatus{font-size:10px;color:var(--muted);line-height:1.7;margin-top:8px}
 hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 footer{text-align:center;padding:16px;color:var(--muted);font-size:10px;line-height:1.7}
-#alertOverlay{
- display:none;position:fixed;inset:0;z-index:1000;
- background:#02050bea;align-items:center;justify-content:center;padding:14px
-}
-#alertBox{
- width:min(560px,100%);border:2px solid var(--green);border-radius:22px;
- background:linear-gradient(145deg,#142b2b,#101827 65%);
- box-shadow:0 0 55px #35d69b44;padding:22px;
- animation:pop .22s ease-out
-}
+#alertOverlay{display:none;position:fixed;inset:0;z-index:1000;background:#02050bea;align-items:center;justify-content:center;padding:14px}
+#alertBox{width:min(560px,100%);border:2px solid var(--green);border-radius:22px;background:linear-gradient(145deg,#142b2b,#101827 65%);box-shadow:0 0 55px #35d69b44;padding:22px;animation:pop .22s ease-out}
 #alertBox.down{border-color:var(--red);box-shadow:0 0 55px #ff617844}
 @keyframes pop{from{transform:scale(.88);opacity:.2}to{transform:scale(1);opacity:1}}
 .alertTop{display:flex;justify-content:space-between;gap:8px;align-items:center}
@@ -86,7 +77,7 @@ footer{text-align:center;padding:16px;color:var(--muted);font-size:10px;line-hei
 </head>
 <body>
 <header>
- <div class="brand">EYE<span>TRADE</span> <small style="font-size:10px;color:var(--purple)">V35 LOCK-IN ALERTS</small></div>
+ <div class="brand">EYE<span>TRADE</span> <small style="font-size:10px;color:var(--purple)">V36 HOURLY REPAIR</small></div>
  <div class="sub">5M + 15M + 1H • INDEPENDENT ENGINES • FOLLOWER CONFIRMATION • PAPER MODE</div>
 </header>
 
@@ -207,7 +198,7 @@ footer{text-align:center;padding:16px;color:var(--muted);font-size:10px;line-hei
 </div>
 
 <footer>
- EYETRADE V35 • PAPER MODE ONLY • NO REAL ORDERS<br>
+ EYETRADE V36 • PAPER MODE ONLY • NO REAL ORDERS<br>
  INDEPENDENT 5M / 15M / 1H ENGINES • ZEC FOLLOWER ONLY<br>
  $10 SIMULATED STAKE • +25% TARGET • -10% STOP<br>
  Simulated fills are estimates, not verified executions or guaranteed returns.
@@ -286,18 +277,16 @@ function save(){
    const e=S.engines[id];
    data[id]={calls:e.calls.slice(0,400),trades:e.trades,closed:e.closed.slice(0,500)};
   }
-  localStorage.setItem("eyetrade_v35_data",JSON.stringify(data));
-  localStorage.setItem("eyetrade_v35_prices",JSON.stringify(S.prices));
+  localStorage.setItem("eyetrade_v36_data",JSON.stringify(data));
+  localStorage.setItem("eyetrade_v36_prices",JSON.stringify(S.prices));
  }catch(e){}
 }
 
 function load(){
  try{
-  let data=JSON.parse(localStorage.getItem("eyetrade_v35_data")||"{}");
-  if(!Object.keys(data).length){
-   const old=JSON.parse(localStorage.getItem("eyetrade_v34_data")||"{}");
-   data=old;
-  }
+  let data=JSON.parse(localStorage.getItem("eyetrade_v36_data")||
+   localStorage.getItem("eyetrade_v35_data")||
+   localStorage.getItem("eyetrade_v34_data")||"{}");
   for(const id of Object.keys(S.engines)){
    const e=S.engines[id],d=data[id]||{};
    e.calls=Array.isArray(d.calls)?d.calls:[];
@@ -306,7 +295,8 @@ function load(){
   }
  }catch(e){}
  try{
-  const p=JSON.parse(localStorage.getItem("eyetrade_v35_prices")||
+  const p=JSON.parse(localStorage.getItem("eyetrade_v36_prices")||
+   localStorage.getItem("eyetrade_v35_prices")||
    localStorage.getItem("eyetrade_v34_prices")||"{}");
   for(const c of CFG.coins){
    if(Array.isArray(p[c]))S.prices[c]=p[c].filter(x=>finite(x.t)&&finite(x.p));
@@ -406,6 +396,7 @@ function shortProfile(c){
   move:a[2],score:Math.abs(a[2])*.55+Math.abs(a[1])*.25+Math.abs(a[0])*.20};
 }
 function findLeader(){
+ // ZEC is deliberately excluded from this list.
  const a=CFG.leaders.map(shortProfile).filter(Boolean).sort((x,y)=>y.score-x.score);
  if(!a.length)return null;
  if(a.length>1){
@@ -415,7 +406,7 @@ function findLeader(){
  return a[0];
 }
 
-/* MARKET SLUGS */
+/* MARKET DISCOVERY — V36 REPAIR */
 
 function hourlySlug(c,timestamp){
  const d=new Date(timestamp);
@@ -431,23 +422,98 @@ function hourlySlug(c,timestamp){
  const names={BTC:"bitcoin",ETH:"ethereum",SOL:"solana",ZEC:"zcash"};
  return `${names[c]}-up-or-down-${month}-${day}-${hour}${period}-et`;
 }
-function slugFor(c,cfg,cycle){
- if(cfg.id==="1h")return hourlySlug(c,cycle*1000);
- return c.toLowerCase()+"-updown-"+cfg.slug+"-"+cycle;
+
+function slugCandidates(c,cfg,cycle){
+ const symbol=c.toLowerCase();
+ const list=[];
+ if(cfg.id==="1h"){
+  // Timestamp-style hourly slug is attempted first.
+  list.push(`${symbol}-updown-1h-${cycle}`);
+  list.push(`${symbol}-up-down-1h-${cycle}`);
+  list.push(hourlySlug(c,cycle*1000));
+  list.push(`${symbol}-updown-${cycle}`);
+ }else{
+  list.push(`${symbol}-updown-${cfg.slug}-${cycle}`);
+ }
+ return [...new Set(list)];
 }
 
-async function getJSON(url){
+function marketHasOutcomes(m){
+ if(!m)return false;
+ const labels=arr(m.outcomes);
+ const ids=arr(m.clobTokenIds);
+ const names=labels.map(x=>String(x).toLowerCase());
+ return labels.length===ids.length&&names.includes("up")&&names.includes("down")&&
+  !!ids[names.indexOf("up")]&&!!ids[names.indexOf("down")];
+}
+
+function collectMarkets(data){
+ const out=[];
+ const roots=Array.isArray(data)?data:[data];
+ for(const root of roots){
+  if(!root)continue;
+  if(Array.isArray(root.events)){
+   for(const ev of root.events){
+    if(Array.isArray(ev.markets))out.push(...ev.markets.map(m=>({event:ev,market:m})));
+    else out.push({event:ev,market:ev});
+   }
+  }
+  if(Array.isArray(root.markets)){
+   out.push(...root.markets.map(m=>({event:root,market:m})));
+  }
+  if(root.market)out.push({event:root,market:root.market});
+  if(marketHasOutcomes(root))out.push({event:root,market:root});
+ }
+ // Remove duplicate market objects.
+ const seen=new Set();
+ return out.filter(x=>{
+  const key=String(x.market?.id||x.market?.conditionId||x.market?.slug||"");
+  if(!key)return true;
+  if(seen.has(key))return false;
+  seen.add(key);return true;
+ });
+}
+
+function pickMarket(data,slug){
+ const candidates=collectMarkets(data);
+ for(const item of candidates){
+  const ev=item.event||{},m=item.market||{};
+  if(!marketHasOutcomes(m))continue;
+  if(ev.closed===true||ev.active===false||m.closed===true||
+     m.active===false||m.enableOrderBook===false)continue;
+  return {event:ev,market:m};
+ }
+ return null;
+}
+
+async function tryJSON(url){
  const r=await fetch(url,{cache:"no-store"});
  if(!r.ok)throw Error("HTTP "+r.status);
  return r.json();
 }
-function normalizeEvent(data){
- let event=Array.isArray(data)?data[0]:data;
- if(!event)return null;
- const markets=Array.isArray(event.markets)?event.markets:[];
- const market=markets[0]||event;
- return {event,market};
+
+async function fetchSlug(slug){
+ const encoded=encodeURIComponent(slug);
+ const attempts=[
+  "https://gamma-api.polymarket.com/events/slug/"+encoded,
+  "https://gamma-api.polymarket.com/events?slug="+encoded,
+  "https://gamma-api.polymarket.com/markets/slug/"+encoded,
+  "https://gamma-api.polymarket.com/markets?slug="+encoded
+ ];
+ const errors=[];
+ for(const url of attempts){
+  try{
+   const data=await tryJSON(url);
+   const picked=pickMarket(data,slug);
+   if(picked)return {...picked,source:url};
+   errors.push("No usable UP/DOWN market at "+url.split("/").slice(-1)[0]);
+  }catch(err){
+   errors.push(err.message);
+  }
+ }
+ throw Error(errors.join(" | "));
 }
+
 function outcomes(m){
  const labels=arr(m.outcomes),ids=arr(m.clobTokenIds);
  if(labels.length!==ids.length)return null;
@@ -459,29 +525,38 @@ function outcomes(m){
   down:{index:d,label:labels[d],token:String(ids[d])}
  };
 }
+
 async function discoverOne(c,cfg,cycle){
- const slug=slugFor(c,cfg,cycle);
- const data=await getJSON("https://gamma-api.polymarket.com/events/slug/"+encodeURIComponent(slug));
- const n=normalizeEvent(data);
- if(!n)throw Error("Event not found: "+slug);
- const m=n.market;
- if(n.event.closed===true||n.event.active===false||m.closed===true||
-    m.active===false||m.enableOrderBook===false)
-  throw Error("Market inactive: "+slug);
- const o=outcomes(m);
- if(!o)throw Error("UP/DOWN token IDs unavailable");
- const start=Number(cycle)*1000;
- return {event:n.event,market:m,outcomes:o,cycle,slug,start,end:start+cfg.ms};
+ const slugs=slugCandidates(c,cfg,cycle);
+ const failures=[];
+ for(const slug of slugs){
+  try{
+   const result=await fetchSlug(slug);
+   const m=result.market,ev=result.event,o=outcomes(m);
+   if(!o)throw Error("UP/DOWN token IDs unavailable");
+   const start=Number(cycle)*1000;
+   return {
+    event:ev,market:m,outcomes:o,cycle,slug,
+    source:result.source,start,end:start+cfg.ms
+   };
+  }catch(err){
+   failures.push(slug+": "+err.message);
+  }
+ }
+ throw Error(failures.join(" || "));
 }
+
 async function discoverEngine(id){
  const e=S.engines[id];if(e.discovery)return;
  e.discovery=true;
  try{
-  const cfg=e.cfg,cycle=Math.floor(now()/cfg.ms)*cfg.ms/1000;
+  const cfg=e.cfg;
+  const cycle=Math.floor(now()/cfg.ms)*cfg.ms/1000;
   const results=await Promise.all(CFG.coins.map(async c=>{
    try{return {coin:c,...await discoverOne(c,cfg,cycle)}}
    catch(err){return {coin:c,error:err.message}}
   }));
+
   for(const r of results){
    if(r.market){
     const old=e.markets[r.coin];
@@ -493,17 +568,34 @@ async function discoverEngine(id){
     }
     e.marketErrors[r.coin]="";
    }else{
-    delete e.markets[r.coin];
-    delete e.books[r.coin];
+    // Do not discard a still-active previously discovered market
+    // simply because one refresh attempt failed.
+    const existing=e.markets[r.coin];
+    if(!existing||existing.end<=now()){
+     delete e.markets[r.coin];
+     delete e.books[r.coin];
+    }
     e.marketErrors[r.coin]=r.error;
    }
   }
+
   e.lastDiscovery=now();
-  e.marketCount=results.filter(x=>x.market).length;
-  if(!e.marketCount)log(id+" found no active matching contracts. "+results.map(x=>x.coin+": "+(x.error||"")).join(" | "));
+  e.marketCount=CFG.coins.filter(c=>{
+   const m=e.markets[c];
+   return !!m&&m.end>now();
+  }).length;
+
+  if(!e.marketCount){
+   log(id+" found no active matching contracts. "+
+    results.map(x=>x.coin+": "+(x.error||"")).join(" | "));
+  }else{
+   log(id+" discovery: "+e.marketCount+"/4 markets. "+
+    results.filter(x=>x.market).map(x=>x.coin+"="+x.slug).join(", "));
+  }
  }catch(err){log(id+" discovery error: "+err.message)}
  finally{e.discovery=false}
 }
+
 async function discoverAll(){
  if(S.discovery)return;
  S.discovery=true;
@@ -531,7 +623,7 @@ function validBook(b){
  return finite(ask)&&finite(bid)&&ask>bid&&ask<1&&bid>0&&ask-bid<=CFG.maxSpread;
 }
 async function getBook(token){
- return getJSON("https://clob.polymarket.com/book?token_id="+encodeURIComponent(token));
+ return tryJSON("https://clob.polymarket.com/book?token_id="+encodeURIComponent(token));
 }
 function contractKey(e,c,d){
  const m=e.markets[c];return m?String(m.market.id)+"|"+c+"|"+d:null;
@@ -560,7 +652,7 @@ async function refreshBooks(){
   for(const cfg of CFG.engines){
    const e=S.engines[cfg.id];
    for(const c of CFG.coins){
-    const m=e.markets[c];if(!m)continue;
+    const m=e.markets[c];if(!m||m.end<=now())continue;
     jobs.push((async()=>{
      try{
       const [up,down]=await Promise.all([
@@ -736,7 +828,7 @@ function openCount(){
   t.status==="OPEN"||t.status==="EXIT PENDING").length,0);
 }
 function alreadyTraded(e,w,c){
- return e.trades.concat(e.closed).some(t=>t.window===w.key&&t.coin===c);
+ return e.trades.some(t=>t.window===w.key&&t.coin===c);
 }
 function enterTrade(e,s){
  const w=engineWindow(e);
@@ -798,9 +890,7 @@ async function updateEngineTrades(e){
    t.closed=now();t.reason=reason;delete t.pendingReason;
    e.closed.unshift(t);
    log(e.cfg.id+" "+t.coin+" closed: "+reason+" "+money(t.pnl));
-  }catch(err){
-   // Retry next scan. Never pretend an exit filled.
-  }
+  }catch(err){}
  }
 }
 
@@ -1016,13 +1106,14 @@ function renderTrades(){
   closed.push(...e.closed);
  }
  $("openTrades").innerHTML=open.map(t=>{
-  const r=t.current===null?0:(t.current-t.entry)/t.entry*100;
-  const p=t.current===null?0:t.shares*t.current-t.stake;
+  const hasCurrent=finite(t.current);
+  const r=hasCurrent?(t.current-t.entry)/t.entry*100:0;
+  const p=hasCurrent?t.shares*t.current-t.stake:0;
   return `<tr><td>${t.timeframe}</td><td>${t.coin} ${t.direction}</td>
-   <td>${cents(t.entry)}</td><td>${t.current===null?"—":cents(t.current)}</td>
+   <td>${cents(t.entry)}</td><td>${hasCurrent?cents(t.current):"—"}</td>
    <td>${cents(t.target)}</td><td>${cents(t.stop)}</td>
-   <td class="${r>=0?"green":"red"}">${pct(r)}</td>
-   <td class="${p>=0?"green":"red"}">${money(p)}</td><td>${t.status}</td></tr>`;
+   <td class="${r>=0?"green":"red"}">${hasCurrent?pct(r):"—"}</td>
+   <td class="${p>=0?"green":"red"}">${hasCurrent?money(p):"—"}</td><td>${t.status}</td></tr>`;
  }).join("")||'<tr><td colspan="9">No open paper contracts.</td></tr>';
  closed.sort((a,b)=>(b.closed||0)-(a.closed||0));
  $("tradeHistory").innerHTML=closed.slice(0,100).map(t=>
@@ -1087,8 +1178,9 @@ document.addEventListener("visibilitychange",()=>{
 
 async function start(){
  load();
- log("EyeTrade V35 started in paper mode.");
+ log("EyeTrade V36 started in paper mode.");
  log("Three independent timeframe engines enabled.");
+ log("Hourly discovery repair enabled: timestamp slug plus fallback formats.");
  log("ZEC is follower-only. BTC, ETH and SOL are the only eligible leaders.");
  log("Lock-in popup activates only after a simulated entry is accepted.");
  log("No real orders are submitted.");
