@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -132,7 +133,7 @@ footer{text-align:center;padding:18px;color:var(--muted);font-size:10px;line-hei
  <div class="scroll" style="margin-top:12px"><table>
  <thead><tr><th>ENGINE</th><th>WINS</th><th>LOSSES</th><th>PARTIAL</th><th>PENDING</th><th>HIT RATE</th></tr></thead>
  <tbody id="settlementPerformance"></tbody></table></div>
- <div class="small">Only one 3/3 confirmed official call per timeframe and market window is counted. Resolved payouts of 1.000 and 0.000 count as wins and losses. Partial payouts are separate. Legacy calls are excluded.</div>
+ <div class="small">Only accepted 3/3 paper entries are counted. Resolved payouts of 1.000 and 0.000 count as wins and losses. Partial payouts are separate. Legacy calls and rejected entries are excluded.</div>
 </section>
 
 <section class="panel"><h2>LEADER / FOLLOWER STATUS</h2><div id="relationships"></div></section>
@@ -152,8 +153,8 @@ footer{text-align:center;padding:18px;color:var(--muted);font-size:10px;line-hei
 
 <section class="panel">
  <h2>OFFICIAL POLYMARKET CALL HISTORY</h2>
- <div class="small">Only confirmed 3/3 calls count toward official performance. V39 preliminary and confirmation records remain visible as legacy diagnostics only.</div>
- <div class="scroll"><table><thead><tr><th>TIME</th><th>TF</th><th>CONTRACT</th><th>CALL</th><th>LEADER</th><th>SETTLEMENT</th><th>FINAL PAYOUT</th></tr></thead><tbody id="callHistory"></tbody></table></div>
+ <div class="small">Only accepted paper entries count toward official settlement performance. Older calls remain visible as legacy records and are excluded from the statistics.</div>
+ <div class="scroll"><table><thead><tr><th>TIME</th><th>TF</th><th>CONTRACT</th><th>CALL / TYPE</th><th>LEADER</th><th>SETTLEMENT</th><th>FINAL PAYOUT</th></tr></thead><tbody id="callHistory"></tbody></table></div>
 </section>
 <section class="panel"><h2>ACTIVITY / REJECTION LOG</h2><div class="log" id="log"></div></section>
 </main>
@@ -181,7 +182,7 @@ footer{text-align:center;padding:18px;color:var(--muted);font-size:10px;line-hei
  1H PRIMARY · 15M CONTEXT · 5M TIMING<br>
  ZEC FOLLOWER ONLY · $10 SIMULATED STAKE · +25% TARGET · -10% STOP<br>
  3/3 confirmation triggers an immediate entry attempt. A 3¢ anti-chase limit prevents late paper entries.<br>
- Official win/loss = Polymarket settlement. Simulated P/L = paper exit execution.<br>
+ Official win/loss = Polymarket settlement for accepted paper entries. Simulated P/L = paper exit execution.<br>
  Simulated fills are estimates, not verified executions. Browser testing has not been performed.
 </footer>
 
@@ -198,10 +199,6 @@ const CFG={
  confirmScans:3,minLeaderMove:.025,minFollowerMove:.008,
  minLeaderSeparation:.12,minGap:.008,minRepriceGap:.008,
  maxFollowerRepriceRatio:.85,
-
- /* 1H primary, 15M context, 5M timing.
-    confirmMinute:0 means enter as soon as 3/3 is reached.
-    entryEnd remains a safety cutoff near expiry. */
  engines:[
   {id:"1h",role:"PRIMARY TIMEFRAME",ms:3600000,slug:"1h",preMinute:0,confirmMinute:0,entryEnd:55,trendMs:3600000},
   {id:"15m",role:"TREND CONTEXT",ms:900000,slug:"15m",preMinute:0,confirmMinute:0,entryEnd:14,trendMs:900000},
@@ -293,6 +290,23 @@ function load(){
   );
   for(const c of CFG.coins)if(Array.isArray(p[c]))S.prices[c]=p[c].filter(x=>finite(x.t)&&finite(x.p));
  }catch(e){}
+
+ /* Existing historical OFFICIAL records were created at signal lock,
+    not necessarily after an accepted paper entry. Mark them legacy so
+    they cannot inflate the corrected settlement statistics. */
+ for(const cfg of CFG.engines){
+  const e=S.engines[cfg.id];
+  for(const c of e.calls){
+   if(c.kind==="OFFICIAL"&&!c.tradeId){
+    c.kind="LEGACY_OFFICIAL";
+    c.executionStatus="NOT VERIFIED";
+    if(c.result==="PENDING"){
+     c.result="UNVERIFIED";
+     c.settlementStatus="LEGACY — EXCLUDED FROM PERFORMANCE";
+    }
+   }
+  }
+ }
 }
 
 /* LIVE PRICE FEED */
@@ -363,14 +377,14 @@ function connect(){
  };
 }
 
-/* DYNAMIC LEADER / FOLLOWER */
+/* DYNAMIC LEADER / FOLLOWER — ZEC IS NEVER LEADER */
 function profileWindows(cfg){
  if(cfg.id==="5m")return[5000,15000,30000];
  if(cfg.id==="15m")return[15000,30000,60000];
  return[60000,180000,300000];
 }
 function shortProfile(c,cfg){
- if(!CFG.leaders.includes(c)||!fresh(c))return null;
+ if(!CFG.leaders.includes(c)||c==="ZEC"||!fresh(c))return null;
  const a=profileWindows(cfg).map(ms=>movement(c,ms));
  if(a.some(x=>x===null))return null;
  const direction=Math.sign(a[2]);
@@ -379,7 +393,7 @@ function shortProfile(c,cfg){
  return{coin:c,direction:direction>0?"UP":"DOWN",move:a[2],score:Math.abs(a[2])*.55+Math.abs(a[1])*.25+Math.abs(a[0])*.20};
 }
 function findLeader(cfg){
- const a=CFG.leaders.map(c=>shortProfile(c,cfg)).filter(Boolean).sort((x,y)=>y.score-x.score);
+ const a=CFG.leaders.filter(c=>c!=="ZEC").map(c=>shortProfile(c,cfg)).filter(Boolean).sort((x,y)=>y.score-x.score);
  if(!a.length)return null;
  if(a.length>1&&(a[0].score-a[1].score)/Math.max(a[0].score,.0001)<CFG.minLeaderSeparation)return null;
  return a[0];
@@ -655,14 +669,11 @@ function confirmedDirection(e,s){
  if(!lr||!fr||lr.change<=0||fr.change<0||lr.change-fr.change<CFG.minRepriceGap)return null;
  if(fr.change>lr.change*CFG.maxFollowerRepriceRatio)return null;
  const fill=buyFill(b,CFG.stake);if(!fill)return null;
-
  const followerPrice=latest(c),leaderPrice=latest(leader.coin);
  const bookSnapshot=e.books[c];
-
  if(!followerPrice||!leaderPrice||!bookSnapshot)return null;
  if(now()-followerPrice.t>CFG.priceAge||now()-leaderPrice.t>CFG.priceAge)return null;
  if(now()-bookSnapshot.t>CFG.bookAge)return null;
-
  return{
   ...s,book:b,ask:best(b,"asks"),bid:best(b,"bids"),
   entry:fill.vwap,target:Math.min(.99,fill.vwap*(1+CFG.target/100)),
@@ -693,40 +704,53 @@ function lockMarketStillValid(e,lock){
  return !!m&&m.end>now()&&String(m.market.id)===String(lock.marketId);
 }
 
-/* ONE OFFICIAL CALL PER ENGINE WINDOW */
-function storeOfficialCall(e,confirmed,w){
- const lock=e.lock;
- if(!confirmed||!lock||lock.engineId!==e.cfg.id||
-    lock.window!==w.key||lock.count!==CFG.confirmScans||
-    !lock.confirmedAt)return null;
+/* OFFICIAL CALL: CREATED ONLY AFTER AN ACCEPTED PAPER ENTRY */
+function storeOfficialCall(e,w,trade){
+ if(!trade||trade.status!=="OPEN"||trade.executionStatus!=="EXECUTED"||
+    trade.confirmationCount!==CFG.confirmScans||!trade.id)return null;
 
- if(e.calls.some(x=>x.window===w.key&&x.kind==="OFFICIAL"))return null;
+ if(!e.trades.some(x=>x.id===trade.id))return null;
+ if(e.calls.some(x=>x.tradeId===trade.id))return null;
 
- const coin=lock.coin,d=lock.direction,m=e.markets[coin];
- const matchingMarket=m&&String(m.market.id)===String(lock.marketId);
- const o=matchingMarket?(d==="UP"?m.outcomes.up:m.outcomes.down):null;
- const valid=!!(matchingMarket&&o&&o.token&&(d==="UP"||d==="DOWN"));
+ const m=e.markets[trade.coin];
+ const matchingMarket=m&&String(m.market.id)===String(trade.marketId);
+ const outcome=matchingMarket?
+  (trade.direction==="UP"?m.outcomes.up:m.outcomes.down):null;
+ const valid=!!(matchingMarket&&outcome&&outcome.token);
 
  const c={
-  id:e.cfg.id+"-OFFICIAL-"+w.key,
-  engineId:e.cfg.id,timeframe:e.cfg.id,window:w.key,end:w.end,
-  kind:"OFFICIAL",time:lock.confirmedAt,confirmedAt:lock.confirmedAt,
-  call:valid?d:"NO TRADE",
-  reason:valid?"3/3 distinct fresh snapshots confirmed":"3/3 confirmed but matching market token unavailable",
-  leader:lock.leader,follower:coin,
+  id:e.cfg.id+"-OFFICIAL-"+trade.id,
+  tradeId:trade.id,
+  executionStatus:"EXECUTED",
+  engineId:e.cfg.id,
+  timeframe:e.cfg.id,
+  window:trade.window,
+  end:trade.endDate||w.end,
+  kind:"OFFICIAL",
+  time:trade.confirmedAt||trade.opened,
+  confirmedAt:trade.confirmedAt||trade.opened,
+  call:valid?trade.direction:"NO TRADE",
+  reason:valid?"Accepted 3/3 paper entry":"Paper entry accepted but matching settlement token unavailable",
+  leader:trade.leader,
+  follower:trade.coin,
   result:valid?"PENDING":"UNVERIFIED",
-  marketId:matchingMarket?String(m.market.id):lock.marketId,
-  conditionId:matchingMarket?String(m.market.conditionId||m.market.condition_id||""):null,
-  marketSlug:matchingMarket?m.slug:null,
-  tokenId:o?String(o.token):null,
-  outcomeLabel:o?String(o.label):null,
+  marketId:matchingMarket?String(m.market.id):trade.marketId,
+  conditionId:matchingMarket?String(m.market.conditionId||m.market.condition_id||""):trade.conditionId,
+  marketSlug:matchingMarket?(m.slug||null):null,
+  tokenId:outcome?String(outcome.token):null,
+  outcomeLabel:outcome?String(outcome.label):null,
+  entryPrice:trade.entry,
+  stake:trade.stake,
+  confirmationCount:trade.confirmationCount,
+  confirmationSnapshots:trade.confirmationSnapshots||[],
   settlementStatus:valid?"WAITING FOR POLYMARKET SETTLEMENT":"NO VERIFIED TOKEN",
-  settlementPrice:null,confirmationCount:lock.count,
-  confirmationSnapshots:lock.confirmationSnapshots||[]
+  settlementPrice:null
  };
- e.calls.unshift(c);e.calls=e.calls.slice(0,400);
- log(e.cfg.id+" OFFICIAL "+(valid?d:"UNVERIFIED")+" "+coin+" — LOCKED 3/3");
- save();return c;
+ e.calls.unshift(c);
+ e.calls=e.calls.slice(0,400);
+ log(e.cfg.id+" OFFICIAL PAPER CALL "+(valid?trade.direction:"UNVERIFIED")+" "+trade.coin+" — ENTRY ACCEPTED");
+ save();
+ return c;
 }
 
 /* SETTLEMENT */
@@ -745,7 +769,9 @@ async function updateSettlement(){
   const pending=[];
   for(const cfg of CFG.engines){
    for(const c of S.engines[cfg.id].calls){
-    if(c.kind==="OFFICIAL"&&c.tokenId&&c.result==="PENDING")pending.push({e:S.engines[cfg.id],c});
+    if(c.kind==="OFFICIAL"&&c.executionStatus==="EXECUTED"&&c.tradeId&&c.tokenId&&c.result==="PENDING"){
+     pending.push({e:S.engines[cfg.id],c});
+    }
    }
   }
   if(!pending.length){status("settlementStatus","SETTLEMENT: NO PENDING",true);return}
@@ -782,7 +808,6 @@ function alreadyTraded(e,w,c){
 }
 function enterTrade(e,s){
  const w=engineWindow(e),lock=e.lock;
-
  if(!lock||lock.engineId!==e.cfg.id||lock.window!==w.key||
     lock.count!==CFG.confirmScans||!lock.confirmedAt){
   e.lastReject="ENTRY BLOCKED — this engine has no valid 3/3 lock";return false;
@@ -803,75 +828,71 @@ function enterTrade(e,s){
  if(alreadyTraded(e,w,lock.coin)){
   e.lastReject="CONFIRMED — already traded this coin in this engine window";return false;
  }
-
  const current=e.books[lock.coin];
  if(!current||current.marketId!==lock.marketId||now()-current.t>CFG.bookAge){
   e.lastReject="CONFIRMED — waiting for fresh locked-market book";return false;
  }
-
  const b=lock.direction==="UP"?current.up:current.down;
  if(!b||!validBook(b)){
   e.lastReject="CONFIRMED — current locked-market book invalid";return false;
  }
-
  const fill=buyFill(b,CFG.stake);
  if(!fill){e.lastReject="CONFIRMED — insufficient ask depth";return false}
 
- /* ANTI-CHASE:
-    Compare the current fill against the immutable entry reference
-    captured at the moment the 3/3 lock was confirmed.
-    Example: a 41¢ lock allows up to 44¢, not 53¢. */
  const lockedEntry=finite(lock.lockedEntry)?lock.lockedEntry:lock.entry;
  const maxAllowedEntry=lockedEntry+CFG.maxEntryChase;
-
  if(fill.vwap>maxAllowedEntry){
   e.lastReject="ENTRY REJECTED — PRICE RAN TOO FAR FROM LOCK ("+
    cents(fill.vwap)+" vs max "+cents(maxAllowedEntry)+")";
   return false;
  }
-
  const top=best(b,"asks"),slippage=(fill.vwap-top)/top;
  if(!finite(top)||slippage>CFG.maxSlippage){
   e.lastReject="CONFIRMED — entry slippage too high";return false;
  }
-
  const target=Math.min(.99,fill.vwap*(1+CFG.target/100));
  const stop=fill.vwap*(1-CFG.stop/100);
  const risk=fill.vwap-stop,reward=target-fill.vwap;
  if(!risk||reward/risk<1.5){
   e.lastReject="CONFIRMED — reward/risk check failed";return false;
  }
-
  const m=e.markets[lock.coin];
  if(!m||String(m.market.id)!==lock.marketId){
   e.lastReject="CONFIRMED — locked market no longer matches";return false;
  }
-
  const outcome=lock.direction==="UP"?m.outcomes.up:m.outcomes.down;
  if(!outcome||!outcome.token){
   e.lastReject="CONFIRMED — locked outcome token unavailable";return false;
  }
 
  const t={
-  id:e.cfg.id+"-"+lock.coin+"-"+now(),timeframe:e.cfg.id,
-  engineId:e.cfg.id,coin:lock.coin,direction:lock.direction,leader:lock.leader,
+  id:e.cfg.id+"-"+lock.coin+"-"+now(),
+  timeframe:e.cfg.id,engineId:e.cfg.id,
+  coin:lock.coin,direction:lock.direction,leader:lock.leader,
   token:outcome.token,marketId:String(m.market.id),
   conditionId:String(m.market.conditionId||m.market.condition_id||""),
   outcomeIndex:outcome.index,outcomeLabel:outcome.label,
-  marketQuestion:m.market.question||m.event.title||"",endDate:m.end,
-  window:w.key,opened:now(),stake:fill.cost,shares:fill.shares,
-  entry:fill.vwap,entryAsk:top,lockedEntry,
-  chaseAllowance:CFG.maxEntryChase,
-  current:best(b,"bids"),
-  target,stop,actualTarget:(target/fill.vwap-1)*100,
-  peak:0,status:"OPEN",confirmations:lock.count,
-  confirmationCount:lock.count,confirmedAt:lock.confirmedAt,
+  marketQuestion:m.market.question||m.event.title||"",
+  endDate:m.end,window:w.key,opened:now(),
+  stake:fill.cost,shares:fill.shares,entry:fill.vwap,
+  entryAsk:top,lockedEntry,chaseAllowance:CFG.maxEntryChase,
+  current:best(b,"bids"),target,stop,
+  actualTarget:(target/fill.vwap-1)*100,
+  peak:0,status:"OPEN",
+  executionStatus:"EXECUTED",
+  simulatedExecution:true,
+  confirmations:lock.count,
+  confirmationCount:lock.count,
+  confirmedAt:lock.confirmedAt,
   confirmationSnapshots:lock.confirmationSnapshots||[],
   triggerBid:null,exit:null
  };
 
+ /* Add the accepted simulated trade first. Only then create its
+    corresponding official settlement record. */
  e.trades.push(t);
  e.lastReject="CONFIRMED 3/3 — PAPER ENTRY ACCEPTED";
+ storeOfficialCall(e,w,t);
  log(e.cfg.id+" LOCKED "+lock.leader+" → "+lock.coin+" "+lock.direction+
   " — PAPER ENTRY @ "+cents(fill.vwap)+
   " (LOCK "+cents(lockedEntry)+")");
@@ -900,7 +921,10 @@ async function updateEngineTrades(e){
    if(slip>CFG.maxSlippage){t.status="EXIT PENDING";t.pendingReason=reason;continue}
    t.exit=fill.vwap;t.exitTopBid=top;t.pnl=fill.proceeds-t.stake;
    t.status="CLOSED";t.closed=now();t.reason=reason;delete t.pendingReason;
-   e.closed.unshift(t);
+
+   /* Guard against adding the same closed trade more than once. */
+   if(!e.closed.some(x=>x.id===t.id))e.closed.unshift(t);
+
    log(e.cfg.id+" "+t.coin+" closed "+reason+" trigger "+cents(t.triggerBid)+" exit VWAP "+cents(t.exit)+" "+money(t.pnl));
    save();
   }catch(err){}
@@ -961,15 +985,9 @@ $("enableAlerts").onclick=async()=>{
 /* ENGINE-OWNED CONFIRMATION AND LOCK */
 function runEngine(e){
  const w=engineWindow(e);
-
  if(e.activeWindow!==w.key){
-  if(e.activeWindow!==null){
-   log(e.cfg.id+" window ended — previous engine lock released.");
-  }
-  e.activeWindow=w.key;
-  e.lock=null;
-  e.lastConfirmed=null;
-  e.candidate=null;
+  if(e.activeWindow!==null)log(e.cfg.id+" window ended — previous engine lock released.");
+  e.activeWindow=w.key;e.lock=null;e.lastConfirmed=null;e.candidate=null;
  }
 
  /* A confirmed lock is latched. */
@@ -985,13 +1003,8 @@ function runEngine(e){
     book:contractBook(e,e.lock.coin,e.lock.direction),
     marketId:e.lock.marketId
    };
-   e.leader={
-    coin:e.lock.leader,
-    direction:e.lock.direction
-   };
+   e.leader={coin:e.lock.leader,direction:e.lock.direction};
 
-   /* Immediate attempt after 3/3.
-      The entry cutoff and all safety checks still apply. */
    if(w.minute>=e.cfg.confirmMinute&&w.minute<e.cfg.entryEnd){
     const accepted=enterTrade(e,e.lock);
     if(!accepted&&!alreadyTraded(e,w,e.lock.coin)){
@@ -1011,19 +1024,16 @@ function runEngine(e){
 
  const candidate=getCandidate(e);
  e.candidate=candidate;
-
  if(!candidate){
   if(e.lock&&!e.lock.confirmedAt)e.lock=null;
   return;
  }
-
  const confirmed=confirmedDirection(e,candidate);
  if(!confirmed){
   if(e.lock&&!e.lock.confirmedAt)e.lock=null;
   e.lastReject="Candidate failed directional re-confirmation";
   return;
  }
-
  const marketId=String(confirmed.marketId||"");
  const same=e.lock&&
   e.lock.engineId===e.cfg.id&&
@@ -1039,12 +1049,7 @@ function runEngine(e){
    e.lock.count=Math.min(CFG.confirmScans,e.lock.count+1);
    e.lock.confirmationSnapshots=[
     ...(e.lock.confirmationSnapshots||[]),
-    {
-     ...confirmed.snapshot,
-     coin:confirmed.coin,
-     direction:confirmed.direction,
-     leader:confirmed.leader
-    }
+    {...confirmed.snapshot,coin:confirmed.coin,direction:confirmed.direction,leader:confirmed.leader}
    ].slice(-CFG.confirmScans);
    e.lock.lastSnapshotKey=[
     confirmed.snapshot.bookTimestamp,
@@ -1053,24 +1058,16 @@ function runEngine(e){
    ].join(":");
   }
   e.lock={
-   ...e.lock,
-   ...confirmed,
-   engineId:e.cfg.id,
-   marketId,
-   count:e.lock.count,
-   window:w.key,
+   ...e.lock,...confirmed,
+   engineId:e.cfg.id,marketId,
+   count:e.lock.count,window:w.key,
    confirmationSnapshots:e.lock.confirmationSnapshots,
    confirmedAt:e.lock.confirmedAt||null
   };
  }else{
   e.lock={
-   ...confirmed,
-   engineId:e.cfg.id,
-   marketId,
-   count:1,
-   window:w.key,
-   confirmedAt:null,
-   lockedEntry:null,
+   ...confirmed,engineId:e.cfg.id,marketId,
+   count:1,window:w.key,confirmedAt:null,lockedEntry:null,
    stage:"CONFIRMING "+confirmed.direction+" 1/3",
    lastSnapshotKey:[
     confirmed.snapshot.bookTimestamp,
@@ -1079,25 +1076,21 @@ function runEngine(e){
    ].join(":"),
    confirmationSnapshots:[{
     ...confirmed.snapshot,
-    coin:confirmed.coin,
-    direction:confirmed.direction,
-    leader:confirmed.leader
+    coin:confirmed.coin,direction:confirmed.direction,leader:confirmed.leader
    }]
   };
  }
 
  if(e.lock.count>=CFG.confirmScans){
   if(!e.lock.confirmedAt){
-   /* Freeze the signal price. It must not drift as later books update. */
    e.lock.lockedEntry=e.lock.entry;
    e.lock.confirmedAt=now();
    e.lock.stage="CONFIRMED — ENTRY READY";
    e.lastConfirmed={...e.lock};
    log(e.cfg.id+" LOCKED "+confirmed.leader+" → "+confirmed.coin+" "+confirmed.direction+
     " — 3/3 DISTINCT SNAPSHOTS — REFERENCE "+cents(e.lock.lockedEntry));
-   storeOfficialCall(e,e.lock,w);
+   /* Do not create an official call here. The paper entry must pass first. */
   }
-
   if(w.minute>=e.cfg.confirmMinute&&w.minute<e.cfg.entryEnd){
    const accepted=enterTrade(e,e.lock);
    if(accepted)e.lock.stage="IN TRADE — LOCKED";
@@ -1161,7 +1154,7 @@ function renderEngine(e){
  else callText="NO CLEAR LEADER — WAIT";
  const callClass=dir==="UP"?"green":dir==="DOWN"?"red":"gold";
  const confirmationLabel=confirmed?"CONFIRMED 3/3":count+"/3";
- const official=e.calls.some(x=>x.kind==="OFFICIAL"&&x.window===w.key);
+ const official=e.calls.some(x=>x.kind==="OFFICIAL"&&x.window===w.key&&x.executionStatus==="EXECUTED");
  const lastSnapshot=activeLock?.confirmationSnapshots?.at(-1);
  const lockedEntry=activeLock?.lockedEntry;
  return`<div class="engine">
@@ -1187,7 +1180,7 @@ function renderEngine(e){
    <div class="engineMetric"><span class="label">LOCKED REFERENCE PRICE</span><b>${finite(lockedEntry)?cents(lockedEntry):"—"}</b></div>
    <div class="engineMetric"><span class="label">MAX ENTRY PRICE</span><b>${finite(lockedEntry)?cents(lockedEntry+CFG.maxEntryChase):"—"}</b></div>
   </div>
-  <div class="engineStatus">Window minute ${w.minute.toFixed(1)} / ${e.cfg.ms/60000}. Entry: immediate after 3/3. Cutoff: minute ${e.cfg.entryEnd}. Official call: ${official?"RECORDED":"NOT YET CONFIRMED"}. Engine lock: ${activeLock?.confirmedAt?"LATCHED TO THIS ENGINE":"NOT LATCHED"}.</div>
+  <div class="engineStatus">Window minute ${w.minute.toFixed(1)} / ${e.cfg.ms/60000}. Entry: immediate after 3/3. Cutoff: minute ${e.cfg.entryEnd}. Official call: ${official?"RECORDED AFTER ENTRY":"NOT RECORDED"}. Engine lock: ${activeLock?.confirmedAt?"LATCHED TO THIS ENGINE":"NOT LATCHED"}.</div>
   <div class="audit">LATEST REASON: ${esc(e.lastReject||"Waiting for scan")} · SIGNAL SCORE: ${c?c.score+" / 99":activeLock?activeLock.score+" / 99":"—"} · CONFIRMED AT: ${confirmed?new Date(confirmed).toLocaleTimeString():"NOT CONFIRMED"} · LAST SNAPSHOT: ${lastSnapshot?new Date(lastSnapshot.time).toLocaleTimeString():"—"} · ZEC LEADER ELIGIBILITY: NEVER</div>
  </div>`;
 }
@@ -1226,10 +1219,16 @@ function renderDiagnostics(){
  }
  $("marketDiagnostics").innerHTML=rows.join("");
 }
+function isCountableOfficialCall(c){
+ return c.kind==="OFFICIAL"&&
+  c.executionStatus==="EXECUTED"&&
+  !!c.tradeId&&
+  !!c.tokenId;
+}
 function renderSettlementPerformance(){
  let tw=0,tl=0,rows=[];
  for(const cfg of CFG.engines){
-  const a=S.engines[cfg.id].calls.filter(x=>x.kind==="OFFICIAL");
+  const a=S.engines[cfg.id].calls.filter(isCountableOfficialCall);
   const w=a.filter(x=>x.result==="WIN").length;
   const l=a.filter(x=>x.result==="LOSS").length;
   const p=a.filter(x=>x.result==="PARTIAL").length;
@@ -1237,7 +1236,7 @@ function renderSettlementPerformance(){
   const n=w+l;tw+=w;tl+=l;
   rows.push(`<tr><td>${cfg.id}</td><td class="green">${w}</td><td class="red">${l}</td><td>${p}</td><td>${d}</td><td>${n?(w/n*100).toFixed(1)+"%":"—"}</td></tr>`);
  }
- const n=tw+tl,td=CFG.engines.reduce((sum,cfg)=>sum+S.engines[cfg.id].calls.filter(x=>x.kind==="OFFICIAL"&&x.result==="PENDING").length,0);
+ const n=tw+tl,td=CFG.engines.reduce((sum,cfg)=>sum+S.engines[cfg.id].calls.filter(x=>isCountableOfficialCall(x)&&x.result==="PENDING").length,0);
  $("polyWins").textContent=tw;
  $("polyLosses").textContent=tl;
  $("polyRate").textContent=n?(tw/n*100).toFixed(1)+"%":"—";
@@ -1263,10 +1262,12 @@ function renderTrades(){
 function renderCalls(){
  const all=[];
  for(const cfg of CFG.engines)all.push(...S.engines[cfg.id].calls);
- all.sort((a,b)=>b.time-a.time);
- $("callHistory").innerHTML=all.slice(0,100).map(c=>
-  `<tr><td>${new Date(c.time).toLocaleTimeString()}</td><td>${esc(c.timeframe)}</td><td>${esc(c.follower||"—")} ${esc(c.outcomeLabel||"")}</td><td class="${c.call==="UP"?"green":c.call==="DOWN"?"red":"gold"}">${esc(c.kind==="OFFICIAL"?"CONFIRMED 3/3":c.kind+" (LEGACY)")} : ${esc(c.call)}</td><td>${esc(c.leader||"—")}</td><td>${esc(c.settlementStatus||c.result||"PENDING")}</td><td>${c.settlementPrice==null?"—":Number(c.settlementPrice).toFixed(3)}</td></tr>`
- ).join("")||'<tr><td colspan="7">No calls recorded.</td></tr>';
+ all.sort((a,b)=>(b.time||0)-(a.time||0));
+ $("callHistory").innerHTML=all.slice(0,100).map(c=>{
+  const official=isCountableOfficialCall(c);
+  const type=official?"EXECUTED PAPER CALL":"LEGACY / NOT COUNTED";
+  return`<tr><td>${c.time?new Date(c.time).toLocaleTimeString():"—"}</td><td>${esc(c.timeframe)}</td><td>${esc(c.follower||"—")} ${esc(c.outcomeLabel||"")}</td><td class="${c.call==="UP"?"green":c.call==="DOWN"?"red":"gold"}">${type}: ${esc(c.call||"—")}</td><td>${esc(c.leader||"—")}</td><td>${esc(c.settlementStatus||c.result||"NOT COUNTED")}</td><td>${c.settlementPrice==null?"—":Number(c.settlementPrice).toFixed(3)}</td></tr>`;
+ }).join("")||'<tr><td colspan="7">No calls recorded.</td></tr>';
 }
 function render(){
  $("clock").textContent=new Date().toLocaleTimeString();
@@ -1280,8 +1281,12 @@ $("clearHistory").onclick=()=>{
  if(CFG.engines.some(c=>S.engines[c.id].trades.some(t=>t.status!=="CLOSED"))){
   alert("Resolve open positions before clearing history.");return;
  }
- if(!confirm("Clear completed trade history for all three engines?"))return;
- for(const c of CFG.engines)S.engines[c.id].closed=[];
+ if(!confirm("Clear completed simulated trade history for all three engines? Official settlement records will be preserved."))return;
+ for(const cfg of CFG.engines){
+  const e=S.engines[cfg.id];
+  e.closed=[];
+  e.trades=e.trades.filter(t=>t.status!=="CLOSED");
+ }
  save();render();
 };
 
@@ -1310,12 +1315,13 @@ async function start(){
  load();
  log("EyeTrade V43 started — paper mode.");
  log("1H primary, 15M trend context, 5M entry timing. Engines remain independent.");
- log("BTC, ETH and SOL leader-eligible; ZEC follower-only.");
+ log("BTC, ETH and SOL leader-eligible; ZEC follower-only and blocked from leader selection.");
  log("Confirmation requires 3 distinct snapshots: fresh book + fresh follower price + fresh leader price.");
- log("3/3 confirmation triggers an immediate entry attempt.");
+ log("3/3 confirmation triggers an immediate paper-entry attempt.");
+ log("An official settlement call is recorded only after a paper entry is accepted.");
+ log("Rejected entries and legacy records are excluded from settlement performance.");
  log("Anti-chase guard rejects fills more than 3¢ above the locked signal price.");
  log("Entry cutoffs, spread, liquidity, slippage and reward/risk checks remain active.");
- log("Official settlement score counts confirmed calls only, once per timeframe/window.");
  log("Paper take-profit/stop-loss results are separate from official settlement.");
  connect();await discoverAll();await scan();
  setInterval(scan,CFG.scanMs);
