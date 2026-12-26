@@ -1,24 +1,39 @@
+
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>EyeTrade V21 — Confirm & Lock Radar</title>
+<title>EyeTrade V22 — Trend & Confirm Radar</title>
 <style>
-:root{--bg:#080b12;--panel:#121827;--panel2:#192235;--line:#293650;--txt:#eef3ff;--muted:#91a0b8;--green:#39d6a0;--red:#ff687f;--gold:#f2c66d;--purple:#a18bff}
+:root{
+--bg:#080b12;--panel:#121827;--panel2:#192235;
+--line:#293650;--txt:#eef3ff;--muted:#91a0b8;
+--green:#39d6a0;--red:#ff687f;--gold:#f2c66d;
+--purple:#a18bff;
+}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 12% -8%,#38266b55,transparent 34%),radial-gradient(ellipse at 95% 18%,#0b789044,transparent 27%),#070a12;background-attachment:fixed;color:var(--txt);font:14px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif}
-header{padding:20px 16px 14px;background:linear-gradient(100deg,#090d19f2,#17122cf2 55%,#0d1e2cf2);border-bottom:1px solid #6553a655;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
-.brand{font-size:30px;font-weight:950;letter-spacing:2.6px;text-shadow:0 0 22px #9c80ff66}
+body{
+margin:0;background:radial-gradient(ellipse at 12% -8%,#38266b55,transparent 34%),radial-gradient(ellipse at 95% 18%,#0b789044,transparent 27%),#070a12;
+background-attachment:fixed;color:var(--txt);
+font:14px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif
+}
+header{
+padding:20px 16px 14px;
+background:linear-gradient(100deg,#090d19f2,#17122cf2 55%,#0d1e2cf2);
+border-bottom:1px solid #6553a655;
+position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)
+}
+.brand{font-size:30px;font-weight:950;letter-spacing:2.6px}
 .brand span{color:#a994ff}
-.version{font-style:normal;font-size:9px;letter-spacing:1px;color:#b6a5ff;border:1px solid #55458a;border-radius:20px;padding:4px 7px;margin-left:8px;vertical-align:middle}
+.version{font-style:normal;font-size:9px;letter-spacing:1px;color:#b6a5ff;border:1px solid #55458a;border-radius:20px;padding:4px 7px;margin-left:8px}
 .sub{font-size:11px;color:var(--muted);margin-top:4px}
 main{max-width:1080px;margin:auto;padding:14px}
 .topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:7px}
 .livebadge,.scanning,.section-tag{font-size:9px;font-weight:900;letter-spacing:1.4px;color:#b8aaff}
 .livebadge{display:flex;align-items:center;gap:7px}
 .live-dot,.scanning i{width:7px;height:7px;border-radius:50%;background:#48e3ad;box-shadow:0 0 0 4px #48e3ad20,0 0 15px #48e3ad;display:inline-block;animation:dotpulse 1.5s infinite}
-.chips{display:flex;gap:7px;flex-wrap:wrap;margin:0}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
 .chip{font-size:10px;border:1px solid var(--line);border-radius:30px;padding:6px 9px;color:var(--muted)}
 .chip.ok{color:var(--green);border-color:#27684f}
 .chip.bad{color:var(--gold);border-color:#6c572c}
@@ -46,23 +61,20 @@ h2{font-size:12px;letter-spacing:1.2px;color:#c6cce4;margin:0 0 12px;text-transf
 .r1{width:35%;height:35%}.r2{width:65%;height:65%}.r3{width:95%;height:95%}
 .radar-sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 72%,#5de4c066 92%,transparent 100%);animation:spin 4s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.radar-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:12px;font-weight:1000;color:#d7ceff;text-shadow:0 0 12px #a18bff}
+.radar-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:12px;font-weight:1000;color:#d7ceff}
 .radar-ping{position:absolute;width:5px;height:5px;border-radius:50%;background:#64f0c0;box-shadow:0 0 10px #64f0c0;animation:ping 2.4s infinite}
 .p1{left:28%;top:31%}.p2{left:70%;top:57%;animation-delay:.8s}.p3{left:45%;top:78%;animation-delay:1.5s}
 @keyframes ping{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.7)}}
 .radar-copy{min-width:0;flex:1}
 .eyebrow{font-size:9px;letter-spacing:1.6px;color:#9d91d7;font-weight:900}
-.callbig{font-size:clamp(24px,6vw,38px);font-weight:950;letter-spacing:.3px;margin:6px 0;color:#f0d28c}
-.callbig.up{color:#58e6b5;text-shadow:0 0 18px #58e6b544}
+.callbig{font-size:clamp(24px,6vw,38px);font-weight:950;margin:6px 0;color:#f0d28c}
+.callbig.up{color:#58e6b5}
 .callbig.down{color:var(--red)}
 .radar-caption{font-size:11px;line-height:1.55;color:#a4b3ca;max-width:440px}
 .small{font-size:11px;line-height:1.5;color:var(--muted)}
 .green{color:var(--green)}.red{color:var(--red)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.coin{position:relative;overflow:hidden;background:linear-gradient(145deg,#1b2940,#101827);border:1px solid #34435f;border-radius:15px;padding:13px;transition:transform .2s,border-color .2s}
-.coin:after{content:"";display:block;height:3px;margin-top:10px;border-radius:10px;background:linear-gradient(90deg,#8e7aff,#53d8ed,#48e3ad);background-size:200% 100%;animation:barflow 4s linear infinite;opacity:.75}
-@keyframes barflow{to{background-position:200% 0}}
-.coin:hover{transform:translateY(-2px);border-color:#8271d9}
+.coin{position:relative;overflow:hidden;background:linear-gradient(145deg,#1b2940,#101827);border:1px solid #34435f;border-radius:15px;padding:13px}
 .coinhead{display:flex;justify-content:space-between;font-weight:850}
 .big{font-size:22px;font-weight:900;margin:8px 0 4px}
 .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -86,17 +98,52 @@ footer{text-align:center;padding:14px;color:var(--muted);font-size:10px}
 .pill{display:inline-block;border-radius:20px;padding:3px 7px;font-size:9px;font-weight:800;background:#28334a;color:#b9c8e4}
 .pill.win{background:#123d32;color:#55e0b0}
 .pill.loss{background:#4a1d2a;color:#ff8799}
+
+/* V22 TREND ENGINE */
+.trend-badge{
+display:inline-block;padding:5px 8px;border-radius:20px;
+font-size:10px;font-weight:950;letter-spacing:.5px;
+background:#27344a;color:#b9c8e4
+}
+.trend-badge.up{background:#103c31;color:#50e3b0}
+.trend-badge.down{background:#491d2b;color:#ff8196}
+.trend-badge.side{background:#493c20;color:#f1ce78}
+.trend-badge.warm{background:#28334a;color:#a9b8d0}
+.trend-row td{padding:11px 7px}
+.trend-detail{font-size:10px;color:#91a0b8;line-height:1.6;margin-top:5px}
+.trend-progress{
+height:4px;background:#26344b;border-radius:10px;
+overflow:hidden;margin-top:6px
+}
+.trend-progress span{display:block;height:100%;background:#a18bff}
+.trend-cell{min-width:100px}
+.trend-title{font-size:10px;color:#9eadd0;letter-spacing:1px;font-weight:900}
+.trend-up{color:var(--green)}
+.trend-down{color:var(--red)}
+.trend-side{color:var(--gold)}
+.trend-warm{color:#9cabc4}
+.coin-trend{
+display:flex;justify-content:space-between;align-items:center;
+gap:5px;margin-top:9px;padding-top:8px;
+border-top:1px solid #ffffff12
+}
 @media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:480px){.radar{flex-basis:108px;width:108px;height:108px}.radarline{gap:12px;min-height:120px}.call{padding:13px}.brand{font-size:26px}.ticker-track{animation-duration:24s}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+@media(max-width:480px){
+.radar{flex-basis:108px;width:108px;height:108px}
+.radarline{gap:12px;min-height:120px}
+.call{padding:13px}.brand{font-size:26px}
+.ticker-track{animation-duration:24s}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 </style>
 </head>
 <body>
 <header>
- <div class="brand">EYE<span>TRADE</span><em class="version">V21 / PRO</em></div>
- <div class="sub">V21 • 3-SCAN CONFIRM + PAIR LOCK • BTC / ETH / SOL LEADERS • ZEC FOLLOWER ONLY</div>
+ <div class="brand">EYE<span>TRADE</span><em class="version">V22 / PRO</em></div>
+ <div class="sub">V22 • LIVE TREND ENGINE • 1M / 5M / 15M • BTC / ETH / SOL LEADERS • ZEC FOLLOWER ONLY</div>
 </header>
 <main>
+
 <div class="topline">
  <div class="livebadge"><i class="live-dot"></i> LIVE MARKET RADAR</div>
  <div class="chips">
@@ -106,12 +153,13 @@ footer{text-align:center;padding:14px;color:var(--muted);font-size:10px}
   <span id="clock" class="chip">--:--:--</span>
  </div>
 </div>
+
 <div class="ticker"><div class="ticker-track">
  <span>₿ BTC <b id="tickBTC">WAITING</b></span>
  <span>Ξ ETH <b id="tickETH">WAITING</b></span>
  <span>◎ SOL <b id="tickSOL">WAITING</b></span>
  <span>Ⓩ ZEC <b id="tickZEC">WAITING</b></span>
- <span class="ticker-note">LEAD → LAG • CATCH-UP RADAR • PAPER MODE</span>
+ <span class="ticker-note">LIVE TREND • LEAD → LAG • CATCH-UP RADAR</span>
 </div></div>
 
 <section class="call">
@@ -125,23 +173,61 @@ footer{text-align:center;padding:14px;color:var(--muted);font-size:10px}
   <div class="radar-copy">
    <div class="eyebrow">CURRENT MARKET READ</div>
    <div id="call" class="callbig">NO TRADE</div>
-   <div class="radar-caption">Watching BTC, ETH, and SOL for a dynamic leader; any other fresh coin, including ZEC, may be the follower.</div>
+   <div class="radar-caption">Watching BTC, ETH, and SOL for a dynamic leader; ZEC can only be a follower.</div>
   </div>
  </div>
- <div id="why" class="small">Waiting for BTC, ETH, or SOL to lead. ZEC is never considered as a leader.</div>
+ <div id="why" class="small">Waiting for eligible leaders.</div>
  <div class="metrics" style="margin-top:12px">
   <div class="metric"><span class="small">LIVE LEADER → LAG COIN</span><b id="pair">—</b></div>
   <div class="metric"><span class="small">OBSERVED DELAY</span><b id="delay">—</b></div>
   <div class="metric"><span class="small">FOLLOW RATE</span><b id="rate">—</b></div>
  </div>
- <div class="small" id="tradeprice" style="margin-top:10px">Lag detection uses live coin movement; contract quotes estimate paper entries and exits.</div>
- <div class="explain"><b>WHAT THE SCANNER NOTICED</b><div id="reason" class="small" style="margin-top:6px">Waiting for live prices. I will explain the leader, lagging coin, catch-up confirmation, and contract quote behind each entry.</div></div>
+ <div class="small" id="tradeprice" style="margin-top:10px">Paper trading only.</div>
+ <div class="explain"><b>WHAT THE SCANNER NOTICED</b><div id="reason" class="small" style="margin-top:6px">Waiting for live prices.</div></div>
+</section>
+
+<!-- V22 LIVE TREND PANEL -->
+<section class="panel">
+ <div class="section-head">
+  <h2>Live trend matrix</h2>
+  <span class="section-tag">1M / 5M / 15M</span>
+ </div>
+ <div class="small" style="margin-bottom:10px">
+  Each coin is analyzed independently. Trend readings use EMA alignment, EMA slope and price structure. ZEC is included as a follower, never as a leader.
+ </div>
+ <div style="overflow-x:auto">
+  <table>
+   <thead>
+    <tr>
+     <th>COIN</th>
+     <th>1-MIN</th>
+     <th>5-MIN</th>
+     <th>15-MIN</th>
+     <th>PRICE STRUCTURE</th>
+    </tr>
+   </thead>
+   <tbody id="trendTable">
+    <tr><td colspan="5">Building candle history...</td></tr>
+   </tbody>
+  </table>
+ </div>
+ <div class="explain">
+  <b>HOW TO READ THIS</b>
+  <div class="small" style="margin-top:6px">
+   Green = upward trend. Red = downward trend. Yellow = sideways/consolidating. Gray = insufficient history. Strong trends require EMA 9/21/50 alignment and confirming price structure.
+  </div>
+ </div>
+ <div class="metrics" style="margin-top:10px">
+  <div class="metric"><span class="small">BULLISH COINS</span><b id="bullCount" class="green">0</b></div>
+  <div class="metric"><span class="small">BEARISH COINS</span><b id="bearCount" class="red">0</b></div>
+  <div class="metric"><span class="small">SIDEWAYS COINS</span><b id="sideCount">0</b></div>
+ </div>
 </section>
 
 <section class="panel">
- <div class="section-head"><h2>Live coin movement — dynamic leader</h2><span class="section-tag">3 LEADERS + ZEC FOLLOWER • LIVE</span></div>
+ <div class="section-head"><h2>Live coin movement — dynamic leader</h2><span class="section-tag">3 LEADERS + ZEC FOLLOWER</span></div>
  <div class="grid" id="coins"></div>
- <div class="small" style="margin-top:9px">BTC, ETH, and SOL compete dynamically to lead. ZEC is follower-only and is never eligible to become the temporary leader.</div>
+ <div class="small" style="margin-top:9px">BTC, ETH, and SOL compete dynamically to lead. ZEC is never eligible to become a leader.</div>
 </section>
 
 <section class="panel">
@@ -159,7 +245,7 @@ footer{text-align:center;padding:14px;color:var(--muted);font-size:10px}
   <div class="metric"><span class="small">LOSSES</span><b id="losses" class="red">0</b></div>
   <div class="metric"><span class="small">WIN RATE</span><b id="winrate">—</b></div>
  </div>
- <div class="small" id="risknote" style="margin-top:9px">Paper tracking only • target +25% • stop trigger −10% • exit P/L uses the first observed bid at/through the trigger, not an assumed fill at the stop line.</div>
+ <div class="small" id="risknote" style="margin-top:9px">Paper tracking only • target +25% • stop trigger −10%.</div>
  <div class="metrics" style="margin-top:9px">
   <div class="metric"><span class="small">REALIZED PAPER P/L</span><b id="netpl">+$0.00</b></div>
   <div class="metric"><span class="small">AVG WIN</span><b id="avgwin" class="green">—</b></div>
@@ -172,7 +258,7 @@ footer{text-align:center;padding:14px;color:var(--muted);font-size:10px}
 
 <section class="panel">
  <h2>Leader / lag-coin catch-up history</h2>
- <div class="small">Each row records whichever coin led, the lagging coin, and whether it later closed part of the gap while the leader held direction.</div>
+ <div class="small">Records which coin led, the lagging coin, and whether it closed part of the gap.</div>
  <div style="overflow-x:auto;margin-top:8px">
   <table><thead><tr><th>LEADER MOVE</th><th>LAG COIN</th><th>GAP</th><th>RESULT</th><th>TIME</th></tr></thead><tbody id="pairs"></tbody></table>
  </div>
@@ -191,12 +277,15 @@ footer{text-align:center;padding:14px;color:var(--muted);font-size:10px}
   <div><label class="small">Max entries / 15m</label><input id="maxEntries" type="number" min="1" max="5" value="3"></div>
  </div>
  <div class="row" style="margin-top:10px"><button id="sound" class="secondary">Enable alerts</button><button id="refresh" class="secondary">Refresh markets</button></div>
- <div class="small" style="margin-top:8px">Paper alerts only. No wallet connection or auto-orders. A lagging coin is not guaranteed to catch up. The 25% target is entry ask × 1.25; the target is checked against the live best bid. Fees/slippage are not included.</div>
+ <div class="small" style="margin-top:8px">
+  Paper alerts only. No wallet connection or automatic orders. A lagging coin is not guaranteed to catch up. Fees and slippage are not included.
+ </div>
 </section>
 
-<section class="panel"><h2>Event log</h2><div id="log" class="log">EyeTrade V21 initialized. BTC, ETH, and SOL are dynamic leaders; ZEC is follower-only. A pair must confirm on 3 separate scans before locking. Paper trading only.</div></section>
+<section class="panel"><h2>Event log</h2><div id="log" class="log">EyeTrade V22 initialized. Trend engine loading.</div></section>
 </main>
-<footer>EyeTrade V21 • Keep the browser open. iOS may suspend live connections while Safari is in the background.</footer>
+
+<footer>EyeTrade V22 • Trend history builds while the browser remains active. iOS may suspend connections in the background.</footer>
 
 <script>
 (()=>{
@@ -210,13 +299,19 @@ const LABEL={BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',ZEC:'Zcash'};
 const S={
  stake:5,
  coinHist:Object.fromEntries(COINS.map(c=>[c,[]])),
- coinPrice:{},coinSeen:{},markets:{},tokenMap:{},contractHist:{},books:{},
- pairStats:{},pending:{},activeSignals:{},signalLog:[],trades:[],
- entered:{},entryCounts:{},socket:null,coinWS:null,coinLive:false,
- polyLive:false,polyIds:[],sound:false,lastRefresh:0,lastAlert:'',
+ coinPrice:{},coinSeen:{},markets:{},tokenMap:{},
+ contractHist:{},books:{},
+ pairStats:{},pending:{},activeSignals:{},
+ signalLog:[],trades:[],entered:{},entryCounts:{},
+ socket:null,coinWS:null,coinLive:false,
+ polyLive:false,polyIds:[],sound:false,lastRefresh:0,
  discovering:false,
- lockEngine:{phase:'SCANNING',candidate:null,confirmations:0,lock:null,invalidations:0,lastScan:0,entryCreated:false},
- scanBusy:false,coinReconnectTimer:null,polyReconnectTimer:null,lastCoinReset:0,coinConnectedAt:0
+ lockEngine:{
+ phase:'SCANNING',candidate:null,confirmations:0,
+ lock:null,invalidations:0,lastScan:0,entryCreated:false
+ },
+ scanBusy:false,lastCoinReset:0,coinConnectedAt:0,
+ trends:{},lastTrendCalc:0
 };
 
 const $=x=>document.getElementById(x);
@@ -240,32 +335,278 @@ function ensureStats(){
 }
 ensureStats();
 
+/* ==========================================
+   V22 TREND ENGINE
+========================================== */
+
+const TREND_INTERVALS={
+ '1M':60*1000,
+ '5M':5*60*1000,
+ '15M':15*60*1000
+};
+
+function ema(values,period){
+ if(!values||values.length<period)return null;
+ let value=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+ const multiplier=2/(period+1);
+ for(let i=period;i<values.length;i++){
+  value=(values[i]-value)*multiplier+value;
+ }
+ return value;
+}
+
+function makeTrendCandles(history,interval,limit=80){
+ const buckets=new Map();
+ const currentBucket=Math.floor(Date.now()/interval);
+
+ for(const point of history){
+  const bucket=Math.floor(point.t/interval);
+  if(bucket>=currentBucket)continue;
+
+  let candle=buckets.get(bucket);
+  if(!candle){
+   candle={bucket,open:point.p,high:point.p,low:point.p,close:point.p};
+   buckets.set(bucket,candle);
+  }else{
+   candle.high=Math.max(candle.high,point.p);
+   candle.low=Math.min(candle.low,point.p);
+   candle.close=point.p;
+  }
+ }
+
+ return [...buckets.values()]
+  .sort((a,b)=>a.bucket-b.bucket)
+  .slice(-limit);
+}
+
+function getStructure(candles){
+ if(candles.length<6)return 'BUILDING';
+
+ const recent=candles.slice(-3);
+ const previous=candles.slice(-6,-3);
+
+ const recentHigh=Math.max(...recent.map(x=>x.high));
+ const previousHigh=Math.max(...previous.map(x=>x.high));
+ const recentLow=Math.min(...recent.map(x=>x.low));
+ const previousLow=Math.min(...previous.map(x=>x.low));
+
+ const higherHigh=recentHigh>previousHigh;
+ const higherLow=recentLow>previousLow;
+ const lowerHigh=recentHigh<previousHigh;
+ const lowerLow=recentLow<previousLow;
+
+ if(higherHigh&&higherLow)return 'HH + HL';
+ if(lowerHigh&&lowerLow)return 'LH + LL';
+ if(higherHigh)return 'HIGHER HIGH';
+ if(lowerLow)return 'LOWER LOW';
+ return 'MIXED';
+}
+
+function calculateTrend(coin,timeframe){
+ const history=S.coinHist[coin]||[];
+ const interval=TREND_INTERVALS[timeframe];
+ const candles=makeTrendCandles(history,interval,80);
+ const closes=candles.map(x=>x.close);
+ const count=closes.length;
+
+ if(count<9){
+  return {
+   label:'WARMING',
+   direction:'WARM',
+   strength:0,
+   bars:count,
+   required:9,
+   structure:'BUILDING',
+   emaText:'Waiting for candles',
+   ready:false
+  };
+ }
+
+ const e9=ema(closes,9);
+ const e9Prev=ema(closes.slice(0,-2),9);
+ const e21=ema(closes,21);
+ const e21Prev=ema(closes.slice(0,-2),21);
+ const e50=ema(closes,50);
+ const last=closes[closes.length-1];
+ const structure=getStructure(candles);
+
+ const structureUp=structure==='HH + HL';
+ const structureDown=structure==='LH + LL';
+
+ const up9=last>e9&&e9>e9Prev;
+ const down9=last<e9&&e9<e9Prev;
+
+ const up21=e21!==null&&e9>e21&&e21>e21Prev&&last>e21;
+ const down21=e21!==null&&e9<e21&&e21<e21Prev&&last<e21;
+
+ let direction='SIDE';
+ let label='SIDEWAYS';
+ let strength=0;
+
+ if(count<21){
+  if(up9&&structureUp){
+   direction='UP';label='EARLY UPTREND';strength=45;
+  }else if(down9&&structureDown){
+   direction='DOWN';label='EARLY DOWNTREND';strength=45;
+  }else if(up9){
+   direction='UP';label='WEAK UPTREND';strength=30;
+  }else if(down9){
+   direction='DOWN';label='WEAK DOWNTREND';strength=30;
+  }
+ }else{
+  if(up21){
+   direction='UP';
+   label=structureUp?'UPTREND':'WEAK UPTREND';
+   strength=structureUp?75:55;
+  }else if(down21){
+   direction='DOWN';
+   label=structureDown?'DOWNTREND':'WEAK DOWNTREND';
+   strength=structureDown?75:55;
+  }
+ }
+
+ if(e50!==null){
+  if(direction==='UP'&&last>e50&&e21>e50&&structureUp){
+   label='STRONG UPTREND';strength=95;
+  }
+  if(direction==='DOWN'&&last<e50&&e21<e50&&structureDown){
+   label='STRONG DOWNTREND';strength=95;
+  }
+ }
+
+ if(direction==='SIDE'){
+  label='SIDEWAYS';strength=20;
+ }
+
+ const required=count<21?21:count<50?50:50;
+
+ return {
+  label,direction,strength,bars:count,required,
+  structure,
+  last,
+  ema9:e9,ema21:e21,ema50:e50,
+  emaText:`9: ${fmt(e9,2)} | 21: ${fmt(e21,2)} | 50: ${fmt(e50,2)}`,
+  ready:true,
+  full:count>=50
+ };
+}
+
+function updateTrendEngine(){
+ const t=now();
+ if(t-S.lastTrendCalc<5000)return;
+ S.lastTrendCalc=t;
+
+ for(const c of COINS){
+  S.trends[c]={};
+  for(const tf of Object.keys(TREND_INTERVALS)){
+   S.trends[c][tf]=calculateTrend(c,tf);
+  }
+ }
+}
+
+function trendClass(trend){
+ if(!trend||!trend.ready)return 'warm';
+ if(trend.direction==='UP')return 'up';
+ if(trend.direction==='DOWN')return 'down';
+ return 'side';
+}
+
+function trendHtml(trend){
+ if(!trend||!trend.ready){
+  return `<span class="trend-badge warm">WARMING ${trend?.bars||0}/9</span>`;
+ }
+ const cls=trendClass(trend);
+ return `<span class="trend-badge ${cls}">${trend.label}</span>`;
+}
+
+function renderTrendMatrix(){
+ let bullish=0,bearish=0,sideways=0;
+
+ $('trendTable').innerHTML=COINS.map(c=>{
+  const t=S.trends[c]||{};
+  const a=t['1M'],b=t['5M'],d=t['15M'];
+
+  const main=[a,b,d].filter(x=>x?.ready);
+  if(main.some(x=>x.direction==='UP'))bullish++;
+  if(main.some(x=>x.direction==='DOWN'))bearish++;
+  if(main.length&&main.every(x=>x.direction==='SIDE'))sideways++;
+
+  const structure=d?.structure||b?.structure||a?.structure||'BUILDING';
+
+  return `<tr class="trend-row">
+   <td><b>${c}</b><div class="small">${LABEL[c]}</div></td>
+   <td class="trend-cell">${trendHtml(a)}
+    <div class="trend-detail">${a?.strength||0}% strength</div>
+   </td>
+   <td class="trend-cell">${trendHtml(b)}
+    <div class="trend-detail">${b?.strength||0}% strength</div>
+   </td>
+   <td class="trend-cell">${trendHtml(d)}
+    <div class="trend-detail">${d?.strength||0}% strength</div>
+   </td>
+   <td><b>${structure}</b>
+    <div class="trend-detail">${d?.bars||0} completed 15m candles</div>
+   </td>
+  </tr>`;
+ }).join('');
+
+ $('bullCount').textContent=bullish;
+ $('bearCount').textContent=bearish;
+ $('sideCount').textContent=sideways;
+}
+
+/* ==========================================
+   COINBASE FEED
+========================================== */
+
 function connectCoins(){
  try{
   if(S.coinWS)S.coinWS.close();
   const w=new WebSocket('wss://ws-feed.exchange.coinbase.com');
   S.coinWS=w;
+
   w.onopen=()=>{
    S.coinLive=true;
    S.coinConnectedAt=Date.now();
    chip('coinfeed','COIN FEED: LIVE',true);
-   w.send(JSON.stringify({type:'subscribe',product_ids:PRODUCTS,channels:['ticker']}));
+   w.send(JSON.stringify({
+    type:'subscribe',
+    product_ids:PRODUCTS,
+    channels:['ticker']
+   }));
   };
+
   w.onmessage=e=>{
    let m;
    try{m=JSON.parse(e.data)}catch{return}
    if(m.type!=='ticker'||!m.product_id||!m.price)return;
-   const c=m.product_id.split('-')[0],p=Number(m.price),t=Date.now();
-   if(!S.coinHist[c])return;
+
+   const c=m.product_id.split('-')[0];
+   const p=Number(m.price);
+   const t=Date.now();
+   if(!S.coinHist[c]||!Number.isFinite(p))return;
+
    S.coinPrice[c]=p;
    S.coinSeen[c]=t;
+
    const h=S.coinHist[c];
-   h.push({t,p});
-   while(h.length&&t-h[0].t>16*60*1000)h.shift();
+
+   // Store approximately one sample per second.
+   // Keep 24 hours of history for longer timeframe trends.
+   if(!h.length||t-h[h.length-1].t>=1000){
+    h.push({t,p});
+   }
+
+   while(h.length&&t-h[0].t>24*60*60*1000)h.shift();
   };
+
   w.onerror=()=>{
-   if(S.coinWS===w){S.coinLive=false;chip('coinfeed','COIN FEED: ERROR',false)}
+   if(S.coinWS===w){
+    S.coinLive=false;
+    chip('coinfeed','COIN FEED: ERROR',false);
+   }
   };
+
   w.onclose=()=>{
    if(S.coinWS===w){
     S.coinLive=false;
@@ -273,17 +614,23 @@ function connectCoins(){
     setTimeout(connectCoins,3000);
    }
   };
- }catch(e){setTimeout(connectCoins,5000)}
+ }catch(e){
+  setTimeout(connectCoins,5000);
+ }
 }
 
 function checkCoinFreshness(){
  if(!S.coinLive||Date.now()-S.lastCoinReset<30000)return;
  const nowMs=Date.now();
- // ZEC is optional. A missing ZEC ticker must never interrupt the three leaders.
- const stale=LEADERS.filter(c=>S.coinSeen[c]?nowMs-S.coinSeen[c]>30000:nowMs-S.coinConnectedAt>30000);
+
+ const stale=LEADERS.filter(c=>
+  S.coinSeen[c]?nowMs-S.coinSeen[c]>30000:
+  nowMs-S.coinConnectedAt>30000
+ );
+
  if(stale.length){
   S.lastCoinReset=nowMs;
-  log('Coin feed stale for '+stale.join(', ')+'. Reconnecting Coinbase ticker stream.');
+  log('Coin feed stale for '+stale.join(', ')+'. Reconnecting.');
   try{S.coinWS&&S.coinWS.close()}catch{}
  }
 }
@@ -291,23 +638,59 @@ function checkCoinFreshness(){
 function coinRet(c,secs){
  const h=S.coinHist[c];
  if(!h||h.length<2)return null;
+
  const t=Date.now(),last=h[h.length-1];
  let base=null;
- for(let i=h.length-2;i>=0;i--)if(t-h[i].t>=secs*1000){base=h[i];break}
- return base&&t-base.t<secs*1800?(last.p/base.p-1)*100:null;
+
+ for(let i=h.length-2;i>=0;i--){
+  if(t-h[i].t>=secs*1000){
+   base=h[i];break;
+  }
+ }
+ return base&&t-base.t<secs*1800?
+  (last.p/base.p-1)*100:null;
 }
+
+function priceAt(c,lookbackMs,nowMs){
+ const h=S.coinHist[c];
+ if(!h||h.length<2)return null;
+
+ let base=null;
+ for(let i=h.length-2;i>=0;i--){
+  if(nowMs-h[i].t>=lookbackMs){
+   base=h[i];break;
+  }
+ }
+ const last=h[h.length-1];
+ if(!base||nowMs-last.t>5000)return null;
+
+ return {
+  ret:(last.p/base.p-1)*100,
+  base:base.p,last:last.p
+ };
+}
+
+/* ==========================================
+   POLYMARKET DISCOVERY
+========================================== */
+
 function parseArr(x){
  if(Array.isArray(x))return x;
- if(typeof x==='string'){try{return JSON.parse(x)}catch{}}
+ if(typeof x==='string'){
+  try{return JSON.parse(x)}catch{}
+ }
  return [];
 }
+
 function marketCoin(m){
  const slug=String(m.slug||'').toLowerCase();
  const q=String(m.question||'').toLowerCase();
+
  if(/(?:^|-)btc-updown-15m(?:-|$)/.test(slug))return 'BTC';
  if(/(?:^|-)eth-updown-15m(?:-|$)/.test(slug))return 'ETH';
  if(/(?:^|-)sol-updown-15m(?:-|$)/.test(slug))return 'SOL';
  if(/(?:^|-)zec-updown-15m(?:-|$)/.test(slug))return 'ZEC';
+
  const s=q+' '+slug;
  if(/\b(bitcoin|btc)\b/.test(s))return 'BTC';
  if(/\b(ethereum|ether|eth)\b/.test(s))return 'ETH';
@@ -315,11 +698,14 @@ function marketCoin(m){
  if(/\b(zcash|zec)\b/.test(s))return 'ZEC';
  return null;
 }
+
 function is15m(m){
  const slug=String(m.slug||'').toLowerCase();
  const q=String(m.question||'').toLowerCase();
- return /(?:btc|eth|sol|zec)-updown-15m-/.test(slug)||/15\s*[- ]?minute|15m|15 min/.test(q+' '+slug);
+ return /(?:btc|eth|sol|zec)-updown-15m-/.test(slug)||
+ /15\s*[- ]?minute|15m|15 min/.test(q+' '+slug);
 }
+
 function isUpDown(m){
  const outs=parseArr(m.outcomes).map(x=>String(x).trim().toLowerCase());
  return outs.includes('up')&&outs.includes('down');
@@ -331,19 +717,27 @@ async function fetchJsonWithFallback(url,timeoutMs=12000){
   {name:'AllOrigins fallback',url:'https://api.allorigins.win/raw?url='+encodeURIComponent(url)},
   {name:'CORS proxy fallback',url:'https://corsproxy.io/?url='+encodeURIComponent(url)}
  ];
+
  let errors=[];
+
  for(const a of attempts){
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),timeoutMs);
+
   try{
-   const response=await fetch(a.url,{method:'GET',cache:'no-store',signal:controller.signal,headers:{'Accept':'application/json'}});
+   const response=await fetch(a.url,{
+    method:'GET',cache:'no-store',
+    signal:controller.signal,
+    headers:{'Accept':'application/json'}
+   });
+
    if(!response.ok)throw Error(a.name+' HTTP '+response.status);
    const data=await response.json();
    clearTimeout(timer);
    return data;
   }catch(e){
    clearTimeout(timer);
-   errors.push(a.name+': '+(e&&e.message?e.message:'request failed'));
+   errors.push(a.name+': '+(e?.message||'request failed'));
   }
  }
  throw Error(errors.join(' | '));
@@ -351,21 +745,35 @@ async function fetchJsonWithFallback(url,timeoutMs=12000){
 
 function normalizeMarket(m){
  if(!m||typeof m!=='object')return null;
+
  const c=marketCoin(m);
  if(!c||!is15m(m)||!isUpDown(m))return null;
- if(m.active===false||m.closed===true||m.archived===true||m.acceptingOrders===false||m.enableOrderBook===false)return null;
+
+ if(m.active===false||m.closed===true||m.archived===true||
+ m.acceptingOrders===false||m.enableOrderBook===false)return null;
+
  const end=Date.parse(m.endDate||m.end_date||'');
- if(!Number.isFinite(end)||end<Date.now()-30000||end>Date.now()+30*60*1000)return null;
+ if(!Number.isFinite(end)||end<Date.now()-30000||
+ end>Date.now()+30*60*1000)return null;
+
  const outs=parseArr(m.outcomes);
  const ids=parseArr(m.clobTokenIds||m.clob_token_ids||m.positionIds);
+
  if(ids.length!==outs.length||ids.length<2)return null;
+
  const ui=outs.findIndex(x=>String(x).trim().toLowerCase()==='up');
  const di=outs.findIndex(x=>String(x).trim().toLowerCase()==='down');
+
  if(ui<0||di<0||!ids[ui]||!ids[di])return null;
+
  return {
-  coin:c,question:m.question||m.slug,slug:m.slug,
-  url:'https://polymarket.com/event/'+m.slug,end,
-  up:String(ids[ui]),down:String(ids[di]),
+  coin:c,
+  question:m.question||m.slug,
+  slug:m.slug,
+  url:'https://polymarket.com/event/'+m.slug,
+  end,
+  up:String(ids[ui]),
+  down:String(ids[di]),
   condition:m.conditionId||m.condition_id
  };
 }
@@ -373,95 +781,137 @@ function normalizeMarket(m){
 async function discover(){
  if(S.discovering)return;
  S.discovering=true;
+
  chip('polyfeed','POLYMARKET: CONNECTING',false);
  $('discovery').textContent='Trying current 15-minute market slugs…';
+
  try{
   const found={};
-  const interval=900000,base=Math.floor(Date.now()/interval)*interval;
+  const interval=900000;
+  const base=Math.floor(Date.now()/interval)*interval;
   const probes=[];
+
   for(const offset of [0,-interval,interval]){
    const stamp=Math.floor((base+offset)/1000);
    for(const c of COINS){
-    const slug=c.toLowerCase()+'-updown-15m-'+stamp;
-    probes.push({coin:c,slug});
+    probes.push({
+     coin:c,
+     slug:c.toLowerCase()+'-updown-15m-'+stamp
+    });
    }
   }
+
   const results=await Promise.allSettled(probes.map(async probe=>{
    const url='https://gamma-api.polymarket.com/markets/slug/'+encodeURIComponent(probe.slug);
    let data;
-   try{data=await fetchJsonWithFallback(url)}
-   catch(first){
+
+   try{
+    data=await fetchJsonWithFallback(url);
+   }catch(first){
     const fallback='https://gamma-api.polymarket.com/markets?slug='+encodeURIComponent(probe.slug);
     data=await fetchJsonWithFallback(fallback);
    }
+
    const market=Array.isArray(data)?data[0]:data;
    return normalizeMarket(market);
   }));
+
   for(const result of results){
    if(result.status==='fulfilled'&&result.value){
     const m=result.value;
     if(!found[m.coin]||m.end<found[m.coin].end)found[m.coin]=m;
    }
   }
+
   if(COINS.some(c=>!found[c])){
-   $('discovery').textContent='Checking active markets for missing coins…';
+   $('discovery').textContent='Checking active markets…';
+
    const url='https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=500&offset=0&order=endDate&ascending=false';
    const batch=await fetchJsonWithFallback(url);
-   if(!Array.isArray(batch))throw Error('Gamma returned an unexpected market response.');
+
+   if(!Array.isArray(batch))throw Error('Unexpected market response.');
+
    for(const raw of batch){
     const m=normalizeMarket(raw);
     if(m&&(!found[m.coin]||m.end<found[m.coin].end))found[m.coin]=m;
    }
   }
+
   S.markets=found;
   S.tokenMap={};
+
   for(const c of COINS){
    const m=found[c];
-   if(m){S.tokenMap[m.up]={coin:c,side:'UP'};S.tokenMap[m.down]={coin:c,side:'DOWN'};}
+   if(m){
+    S.tokenMap[m.up]={coin:c,side:'UP'};
+    S.tokenMap[m.down]={coin:c,side:'DOWN'};
+   }
   }
+
   const ids=Object.keys(S.tokenMap);
-  $('discovery').textContent=COINS.map(c=>found[c]?`${c}: ${found[c].question}`:`${c}: no active 15m market found`).join(' • ');
+
+  $('discovery').textContent=COINS.map(c=>
+   found[c]?`${c}: ${found[c].question}`:`${c}: no active 15m market`
+  ).join(' • ');
+
   if(!ids.length){
    chip('polyfeed','POLYMARKET: NO MARKETS',false);
-   log('Gamma responded, but no active matching 15-minute Up/Down markets were found.');
+   log('No active matching 15-minute markets found.');
    return;
   }
+
   connectPoly(ids);
   chip('polyfeed',`POLYMARKET: ${ids.length/2} COINS FOUND`,true);
-  log(`Market discovery succeeded: ${ids.length/2} coins, ${ids.length} outcome tokens.`);
+  log(`Market discovery succeeded: ${ids.length/2} coins.`);
  }catch(e){
   chip('polyfeed','POLYMARKET: CONNECTION ERROR',false);
-  $('discovery').textContent='Could not reach Polymarket market data. '+e.message;
-  log('Discovery failed after direct and proxy attempts: '+e.message);
- }finally{S.discovering=false}
+  $('discovery').textContent='Could not reach Polymarket. '+e.message;
+  log('Discovery failed: '+e.message);
+ }finally{
+  S.discovering=false;
+ }
 }
+
+/* ==========================================
+   POLYMARKET WEBSOCKET
+========================================== */
 
 function connectPoly(ids){
  const normalized=ids.slice().sort();
  const same=JSON.stringify(normalized)===JSON.stringify((S.polyIds||[]).slice().sort());
+
  if(same&&S.socket&&(S.socket.readyState===0||S.socket.readyState===1))return;
+
  S.polyIds=normalized;
  if(S.socket)try{S.socket.close()}catch{}
+
  const w=new WebSocket('wss://ws-subscriptions-clob.polymarket.com/ws/market');
- S.socket=w;S.polyLive=false;
+ S.socket=w;
+ S.polyLive=false;
+
  w.onopen=()=>{
   S.polyLive=true;
   chip('wsfeed','CONTRACT STREAM: LIVE',true);
   w.send(JSON.stringify({assets_ids:normalized,type:'market'}));
-  log('Polymarket stream subscribed to '+normalized.length+' outcome tokens.');
+  log('Polymarket stream subscribed to '+normalized.length+' tokens.');
  };
+
  w.onmessage=e=>{
   if(e.data==='PONG')return;
   let m;try{m=JSON.parse(e.data)}catch{return}
   if(Array.isArray(m)){m.forEach(handlePoly);return}
   handlePoly(m);
  };
- w.onerror=()=>{S.polyLive=false;chip('wsfeed','CONTRACT STREAM: ERROR',false)};
+
+ w.onerror=()=>{
+  S.polyLive=false;
+  chip('wsfeed','CONTRACT STREAM: ERROR',false);
+ };
+
  w.onclose=()=>{
   S.polyLive=false;
   chip('wsfeed','CONTRACT STREAM: RECONNECTING',false);
-  if(S.polyReconnectTimer)clearTimeout(S.polyReconnectTimer);
-  S.polyReconnectTimer=setTimeout(()=>{
+  setTimeout(()=>{
    if(Object.keys(S.tokenMap).length)connectPoly(Object.keys(S.tokenMap));
   },3000);
  };
@@ -474,72 +924,92 @@ function eventTime(v){
  const d=Date.parse(v);
  return Number.isFinite(d)?d:Date.now();
 }
+
 function levelsBest(levels,side){
  if(!Array.isArray(levels)||!levels.length)return null;
  const prices=levels.map(x=>Number(x.price)).filter(x=>Number.isFinite(x)&&x>0);
  if(!prices.length)return null;
  return side==='bid'?Math.max(...prices):Math.min(...prices);
 }
+
 function updateBook(id,bid,ask,t=Date.now()){
  if(!id||!S.tokenMap[id])return;
+
  const old=S.books[id]||{};
  const b=Number(bid),a=Number(ask);
+
  S.books[id]={
   ...old,
   bid:Number.isFinite(b)&&b>0?b:old.bid??null,
   ask:Number.isFinite(a)&&a>0?a:old.ask??null,
   at:t
  };
+
  const book=S.books[id];
+
  if(Number.isFinite(book.bid)&&Number.isFinite(book.ask)&&book.ask>=book.bid){
   const mid=(book.bid+book.ask)/2;
   if(mid>0&&mid<1)recordContract(id,mid,t);
  }
+
  updateTrades();
  renderTrades();
 }
+
 function handlePoly(m){
  if(!m||typeof m!=='object')return;
- const type=m.event_type||m.type,t=eventTime(m.timestamp);
+
+ const type=m.event_type||m.type;
+ const t=eventTime(m.timestamp);
+
  if(type==='book'){
-  const id=m.asset_id,bid=levelsBest(m.bids,'bid'),ask=levelsBest(m.asks,'ask');
+  const id=m.asset_id;
+  const bid=levelsBest(m.bids,'bid');
+  const ask=levelsBest(m.asks,'ask');
+
   if(id){
    updateBook(id,bid,ask,t);
-   if(Number.isFinite(bid)&&Number.isFinite(ask)&&ask>=bid)recordContract(id,(bid+ask)/2,t);
+   if(Number.isFinite(bid)&&Number.isFinite(ask)&&ask>=bid){
+    recordContract(id,(bid+ask)/2,t);
+   }
   }
  }
- if(type==='best_bid_ask')updateBook(m.asset_id,m.best_bid,m.best_ask,t);
+
+ if(type==='best_bid_ask'){
+  updateBook(m.asset_id,m.best_bid,m.best_ask,t);
+ }
+
  if(type==='price_change'){
   for(const x of (m.price_changes||[])){
-   const id=x.asset_id;
-   updateBook(id,x.best_bid,x.best_ask,t);
+   updateBook(x.asset_id,x.best_bid,x.best_ask,t);
    const px=Number(x.price);
-   if(Number.isFinite(px)&&px>0&&px<1)recordContract(id,px,t);
+   if(Number.isFinite(px)&&px>0&&px<1){
+    recordContract(x.asset_id,px,t);
+   }
   }
  }
- if(type==='last_trade_price'&&m.asset_id&&Number.isFinite(+m.price))recordContract(m.asset_id,+m.price,t);
+
+ if(type==='last_trade_price'&&m.asset_id&&Number.isFinite(+m.price)){
+  recordContract(m.asset_id,+m.price,t);
+ }
 }
+
 function recordContract(id,p,t){
  const meta=S.tokenMap[id];
  if(!meta||!Number.isFinite(p)||p<=0||p>=1.001)return;
+
  const h=S.contractHist[id]||(S.contractHist[id]=[]);
  const last=h[h.length-1];
+
  if(last&&last.t===t){last.p=p;return}
+
  h.push({t,p});
  while(h.length&&t-h[0].t>20*60*1000)h.shift();
 }
 
-function priceAt(c,lookbackMs,nowMs){
- const h=S.coinHist[c];
- if(!h||h.length<2)return null;
- let base=null;
- for(let i=h.length-2;i>=0;i--){
-  if(nowMs-h[i].t>=lookbackMs){base=h[i];break}
- }
- const last=h[h.length-1];
- if(!base||nowMs-last.t>5000)return null;
- return {ret:(last.p/base.p-1)*100,base:base.p,last:last.p};
-}
+/* ==========================================
+   DYNAMIC LEADER / FOLLOWER
+========================================== */
 
 function getCandidate(nowMs){
  const look=Math.max(3,Math.min(60,Number($('lookback').value)||10))*1000;
@@ -547,15 +1017,17 @@ function getCandidate(nowMs){
  const minGap=Math.max(.01,Number($('minGap').value)||.04);
  const points={};
 
- // All three eligible leaders must be fresh for a fair comparison.
- // ZEC is optional and can only be considered as a follower.
  for(const c of COINS){
   const p=priceAt(c,look,nowMs);
   if(p&&S.coinSeen[c]&&nowMs-S.coinSeen[c]<6000)points[c]=p;
  }
+
  if(!LEADERS.every(c=>points[c]))return null;
 
- const leader=LEADERS.map(c=>({coin:c,...points[c]})).sort((a,b)=>Math.abs(b.ret)-Math.abs(a.ret))[0];
+ const leader=LEADERS.map(c=>({
+  coin:c,...points[c]
+ })).sort((a,b)=>Math.abs(b.ret)-Math.abs(a.ret))[0];
+
  if(!leader||Math.abs(leader.ret)<trigger)return null;
 
  const dir=leader.ret>0?'UP':'DOWN';
@@ -565,13 +1037,13 @@ function getCandidate(nowMs){
 
  for(const c of COINS){
   if(c===leader.coin||!points[c])continue;
+
   const f=points[c];
   const followerProgress=sign*f.ret;
   const gap=leaderProgress-followerProgress;
   const short=priceAt(c,3000,nowMs);
   const shortProgress=short?sign*short.ret:0;
 
-  // Follower must be behind, moving in the same direction, and beginning to follow.
   if(followerProgress<0||gap<minGap||shortProgress<0.003)continue;
 
   const m=S.markets[c];
@@ -579,44 +1051,56 @@ function getCandidate(nowMs){
   const book=token?S.books[token]:null;
 
   if(!m||!book||!Number.isFinite(book.ask)||!Number.isFinite(book.bid)||
-     book.ask<=book.bid||book.ask>=.99||nowMs-book.at>7000||
-     book.ask-book.bid>.10||m.end<=nowMs+60000)continue;
+  book.ask<=book.bid||book.ask>=.99||nowMs-book.at>7000||
+  book.ask-book.bid>.10||m.end<=nowMs+60000)continue;
 
   choices.push({
    a:leader.coin,b:c,dir,m,token,book,
-   leaderMove:leader.ret,followerMove:f.ret,gap,
+   leaderMove:leader.ret,
+   followerMove:f.ret,
+   gap,
    delay:nowMs-(S.coinSeen[c]||nowMs),
    leaderProgress,followerProgress,shortProgress,t:nowMs
   });
  }
+
  choices.sort((a,b)=>b.gap-a.gap);
  return choices[0]||null;
 }
 
 function sameSetup(a,b){
  return !!(a&&b&&a.a===b.a&&a.b===b.b&&a.dir===b.dir&&
-  a.m&&b.m&&a.m.slug===b.m.slug&&a.token===b.token);
+ a.m&&b.m&&a.m.slug===b.m.slug&&a.token===b.token);
 }
+
+/* ==========================================
+   THREE-SCAN CONFIRMATION ENGINE
+========================================== */
 
 function installLockUI(){
  if($('lockpanel'))return;
+
  const panel=document.createElement('div');
  panel.className='metrics';
  panel.id='lockpanel';
  panel.style.marginTop='10px';
+
  panel.innerHTML=
-  '<div class="metric"><span class="small">CONFIRM ENGINE</span><b id="lockState">SCANNING</b></div>'+
-  '<div class="metric"><span class="small">SAME-PAIR SCANS</span><b id="confirmCount">0 / 3</b></div>'+
-  '<div class="metric"><span class="small">LOCKED PAIR</span><b id="lockedPair">—</b></div>';
+ '<div class="metric"><span class="small">CONFIRM ENGINE</span><b id="lockState">SCANNING</b></div>'+
+ '<div class="metric"><span class="small">SAME-PAIR SCANS</span><b id="confirmCount">0 / 3</b></div>'+
+ '<div class="metric"><span class="small">LOCKED PAIR</span><b id="lockedPair">—</b></div>';
+
  const host=$('pair')?.closest('.metrics');
  if(host)host.parentNode.insertBefore(panel,host.nextSibling);
 }
+
 function renderLock(){
  const e=S.lockEngine;
  if($('lockState')){
   $('lockState').textContent=e.phase;
   $('confirmCount').textContent=e.confirmations+' / 3';
-  $('lockedPair').textContent=e.lock?`${e.lock.signal.a} → ${e.lock.signal.b} ${e.lock.signal.dir}`:'—';
+  $('lockedPair').textContent=e.lock?
+   `${e.lock.signal.a} → ${e.lock.signal.b} ${e.lock.signal.dir}`:'—';
  }
 }
 
@@ -628,6 +1112,7 @@ function processLock(candidate){
    e.invalidations=0;
    e.phase='LOCKED';
    e.lock.signal=candidate;
+
    if(!e.entryCreated){
     maybeEnter(candidate);
     e.entryCreated=true;
@@ -635,8 +1120,9 @@ function processLock(candidate){
   }else{
    e.invalidations++;
    e.phase='LOCK CHECK '+e.invalidations+'/2';
+
    if(e.invalidations>=2){
-    log(`PAIR UNLOCKED: ${e.lock.signal.a} → ${e.lock.signal.b} failed two consecutive validation scans.`);
+    log(`PAIR UNLOCKED: ${e.lock.signal.a} → ${e.lock.signal.b}`);
     e.lock=null;
     e.invalidations=0;
     e.entryCreated=false;
@@ -645,6 +1131,7 @@ function processLock(candidate){
     e.phase='SCANNING';
    }
   }
+
   renderLock();
   return;
  }
@@ -662,6 +1149,7 @@ function processLock(candidate){
   e.candidate=candidate;
   e.confirmations=1;
  }
+
  e.phase='CONFIRMING';
 
  if(e.confirmations>=3){
@@ -669,39 +1157,20 @@ function processLock(candidate){
   e.phase='LOCKED';
   e.invalidations=0;
   e.entryCreated=false;
-  log(`PAIR LOCKED after 3 independent scans: ${candidate.a} → ${candidate.b} ${candidate.dir}.`);
+
+  log(`PAIR LOCKED: ${candidate.a} → ${candidate.b} ${candidate.dir}`);
   maybeEnter(candidate);
   e.entryCreated=true;
+
   if(S.sound)beep();
  }
+
  renderLock();
 }
 
-async function runScan(){
- if(S.scanBusy)return;
- S.scanBusy=true;
- try{
-  const t=now();
-  const candidate=getCandidate(t);
-  processLock(candidate);
-  S.lockEngine.lastScan=t;
-
-  if(candidate){
-   S.activeSignals[candidate.b]={
-    leader:candidate.a,coin:candidate.b,dir:candidate.dir,
-    leaderMove:candidate.leaderMove,followerMove:candidate.followerMove,
-    gap:candidate.gap,t:candidate.t
-   };
-  }else if(!S.lockEngine.lock){
-   S.activeSignals={};
-  }
-  render();
- }catch(err){
-  log('Scan error: '+(err?.message||err));
- }finally{
-  S.scanBusy=false;
- }
-}
+/* ==========================================
+   PAPER ENTRY
+========================================== */
 
 function maybeEnter(sig){
  const bucket=Math.floor(Date.now()/900000);
@@ -709,12 +1178,14 @@ function maybeEnter(sig){
  const key=sig.m.slug+'|'+sig.token;
 
  if(S.entered[key]||count>=Math.max(1,Math.min(5,Number($('maxEntries').value)||3))){
-  $('reason').textContent=`${sig.a} → ${sig.b} ${sig.dir} confirmed, but entry was skipped because this token was already entered or the 15-minute entry limit was reached.`;
+  $('reason').textContent='Entry skipped: already entered or 15-minute limit reached.';
   return false;
  }
+
  const entry=sig.book.ask;
+
  if(!(entry>0&&entry<1)){
-  $('reason').textContent=`${sig.a} → ${sig.b} confirmed, but the contract ask was invalid.`;
+  $('reason').textContent='Invalid contract ask.';
   return false;
  }
 
@@ -722,35 +1193,56 @@ function maybeEnter(sig){
  const sPct=Math.max(3,Math.min(50,Number($('stopPct').value)||10))/100;
 
  if(entry*(1+tPct)>=.99){
-  $('reason').textContent=`I skipped ${sig.b}: buying at ${fmt(entry,3)} leaves too little room for the full ${Math.round(tPct*100)}% target before the 99¢ ceiling.`;
-  log(`SKIP ${sig.b}: full ${Math.round(tPct*100)}% target is not available below the 99¢ contract ceiling.`);
+  $('reason').textContent=`Skipped ${sig.b}: insufficient room for the full target.`;
+  log(`SKIP ${sig.b}: target exceeds contract ceiling.`);
   S.entered[key]=true;
   return false;
  }
 
  const trade={
-  id:key,coin:sig.b,side:sig.dir,leader:sig.a,
-  token:sig.token,slug:sig.m.slug,url:sig.m.url,end:sig.m.end,
-  entry,liveBid:sig.book.bid,
-  target:entry*(1+tPct),targetPct:tPct*100,
+  id:key,
+  coin:sig.b,
+  side:sig.dir,
+  leader:sig.a,
+  token:sig.token,
+  slug:sig.m.slug,
+  url:sig.m.url,
+  end:sig.m.end,
+  entry,
+  liveBid:sig.book.bid,
+  target:entry*(1+tPct),
+  targetPct:tPct*100,
   stop:Math.max(.01,entry*(1-sPct)),
-  status:'OPEN',result:null,created:Date.now(),
-  exit:null,exitBid:null,exitReason:null,exitedAt:null,
+  status:'OPEN',
+  result:null,
+  created:Date.now(),
+  exit:null,
+  exitBid:null,
+  exitReason:null,
+  exitedAt:null,
   stake:S.stake,
-  reason:`${sig.a} moved first in the ${sig.dir} direction. ${sig.b} lagged, then began following. A fresh ${sig.b} ${sig.dir} Polymarket book was available; entry used the best ask of ${fmt(entry,3)}.`
+  reason:`${sig.a} moved first in the ${sig.dir} direction. ${sig.b} lagged and began following. Entry used best ask ${fmt(entry,3)}.`
  };
 
  S.trades.unshift(trade);
  S.entered[key]=true;
  S.entryCounts[bucket]=count+1;
- log(`PAPER ENTRY ${trade.coin} ${trade.side} @ ${fmt(entry,3)}. ${trade.reason}`);
+
+ log(`PAPER ENTRY ${trade.coin} ${trade.side} @ ${fmt(entry,3)}.`);
  $('reason').textContent=trade.reason;
+
  return true;
 }
 
+/* ==========================================
+   TRADE PERFORMANCE
+========================================== */
+
 function tradePnl(t){
- return Number.isFinite(t.exit)&&t.entry>0?(t.exit/t.entry-1)*t.stake:null;
+ return Number.isFinite(t.exit)&&t.entry>0?
+ (t.exit/t.entry-1)*t.stake:null;
 }
+
 function renderTrades(){
  let wins=0,losses=0,net=0;
  const winPnls=[],lossPnls=[];
@@ -761,6 +1253,7 @@ function renderTrades(){
    const v=tradePnl(t);
    if(v!==null){net+=v;winPnls.push(v)}
   }
+
   if(t.result==='LOSS'){
    losses++;
    const v=tradePnl(t);
@@ -770,26 +1263,43 @@ function renderTrades(){
 
  $('wins').textContent=wins;
  $('losses').textContent=losses;
- $('winrate').textContent=(wins+losses)?fmt(100*wins/(wins+losses),1)+'%':'—';
+ $('winrate').textContent=(wins+losses)?
+ fmt(100*wins/(wins+losses),1)+'%':'—';
+
  $('netpl').textContent=(net>=0?'+':'')+'$'+net.toFixed(2);
  $('netpl').className=net>=0?'green':'red';
- $('avgwin').textContent=winPnls.length?'$'+(winPnls.reduce((a,b)=>a+b,0)/winPnls.length).toFixed(2):'—';
- $('avgloss').textContent=lossPnls.length?'-$'+Math.abs(lossPnls.reduce((a,b)=>a+b,0)/lossPnls.length).toFixed(2):'—';
 
- $('trades').innerHTML=S.trades.length?S.trades.slice(0,30).map(t=>{
-  const gain=Number.isFinite(t.liveBid)&&t.entry>0?(t.liveBid/t.entry-1)*100:null;
+ $('avgwin').textContent=winPnls.length?
+ '$'+(winPnls.reduce((a,b)=>a+b,0)/winPnls.length).toFixed(2):'—';
+
+ $('avgloss').textContent=lossPnls.length?
+ '-$'+Math.abs(lossPnls.reduce((a,b)=>a+b,0)/lossPnls.length).toFixed(2):'—';
+
+ $('trades').innerHTML=S.trades.length?
+ S.trades.slice(0,30).map(t=>{
+  const gain=Number.isFinite(t.liveBid)&&t.entry>0?
+  (t.liveBid/t.entry-1)*100:null;
   const pnl=tradePnl(t);
-  const status=t.result==='WIN'?'<span class="pill win">WIN</span>':
-   t.result==='LOSS'?'<span class="pill loss">LOSS</span>':'<span class="pill">OPEN</span>';
-  const why=t.exitReason==='STOP'?`Stop line ${fmt(t.stop,3)} crossed; first observed bid ${fmt(t.exitBid,3)} used for paper P/L.`:
-   t.exitReason==='TARGET'?`Target ${fmt(t.target,3)} reached; observed bid ${fmt(t.exitBid,3)} used.`:t.reason;
+
+  const status=t.result==='WIN'?
+  '<span class="pill win">WIN</span>':
+  t.result==='LOSS'?
+  '<span class="pill loss">LOSS</span>':
+  '<span class="pill">OPEN</span>';
+
   return `<tr>
    <td><b>${t.coin} ${t.side}</b><div class="small">Leader: ${t.leader}</div></td>
-   <td>${fmt(t.entry,3)}</td><td>${fmt(t.liveBid,3)}</td><td>${fmt(t.exit,3)}</td>
-   <td class="${pnl===null?'':pnl>=0?'green':'red'}">${pnl===null?'—':(pnl>=0?'+':'')+'$'+pnl.toFixed(2)}<div class="small">${gain===null?'':fmt(gain,1)+'%'}</div></td>
-   <td class="tradewhy">${status}<div class="small">${why}</div></td>
+   <td>${fmt(t.entry,3)}</td>
+   <td>${fmt(t.liveBid,3)}</td>
+   <td>${fmt(t.exit,3)}</td>
+   <td class="${pnl===null?'':pnl>=0?'green':'red'}">
+    ${pnl===null?'—':(pnl>=0?'+':'')+'$'+pnl.toFixed(2)}
+    <div class="small">${gain===null?'':fmt(gain,1)+'%'}</div>
+   </td>
+   <td class="tradewhy">${status}<div class="small">${t.reason}</div></td>
   </tr>`;
- }).join(''):'<tr><td colspan="6">No tracked entries yet.</td></tr>';
+ }).join(''):
+ '<tr><td colspan="6">No tracked entries yet.</td></tr>';
 }
 
 async function checkSettlements(){
@@ -797,19 +1307,24 @@ async function checkSettlements(){
   try{
    const r=await fetch('https://gamma-api.polymarket.com/markets?slug='+encodeURIComponent(t.slug),{cache:'no-store'});
    if(!r.ok)continue;
+
    const a=await r.json();
    const m=Array.isArray(a)?a[0]:null;
    if(!m||!m.closed)continue;
+
    const outs=parseArr(m.outcomes).map(x=>String(x).toLowerCase());
    const prices=parseArr(m.outcomePrices).map(Number);
    const i=outs.indexOf(t.side.toLowerCase());
+
    if(i<0||!Number.isFinite(prices[i]))continue;
+
    t.result=prices[i]>=.99?'WIN':'LOSS';
    t.status='SETTLED';
    t.exit=prices[i];
    t.exitBid=prices[i];
    t.exitReason='SETTLEMENT';
    t.exitedAt=Date.now();
+
    log(`SETTLED ${t.coin} ${t.side}: ${t.result}.`);
   }catch{}
  }
@@ -819,96 +1334,214 @@ async function checkSettlements(){
 function updateTrades(){
  for(const t of S.trades.filter(x=>x.status==='OPEN')){
   const b=S.books[t.token];
+
   if(b&&Number.isFinite(b.bid)&&Date.now()-b.at<7000){
    t.liveBid=b.bid;
+
    if(b.bid>=t.target){
-    t.status='TARGET';t.result='WIN';t.exit=b.bid;t.exitBid=b.bid;
-    t.exitReason='TARGET';t.exitedAt=Date.now();
-    log(`TARGET reached ${t.coin} ${t.side}: observed bid ${fmt(b.bid,3)} vs target ${fmt(t.target,3)}.`);
+    t.status='TARGET';
+    t.result='WIN';
+    t.exit=b.bid;
+    t.exitBid=b.bid;
+    t.exitReason='TARGET';
+    t.exitedAt=Date.now();
+
+    log(`TARGET reached ${t.coin} ${t.side}: ${fmt(b.bid,3)}.`);
    }else if(b.bid<=t.stop){
-    t.status='STOP';t.result='LOSS';t.exit=b.bid;t.exitBid=b.bid;
-    t.exitReason='STOP';t.exitedAt=Date.now();
-    log(`STOP TRIGGERED ${t.coin} ${t.side}: stop line ${fmt(t.stop,3)}; first observed bid ${fmt(b.bid,3)} used for paper P/L. This is not a guaranteed fill.`);
+    t.status='STOP';
+    t.result='LOSS';
+    t.exit=b.bid;
+    t.exitBid=b.bid;
+    t.exitReason='STOP';
+    t.exitedAt=Date.now();
+
+    log(`STOP TRIGGERED ${t.coin} ${t.side}: ${fmt(b.bid,3)}.`);
    }
   }
  }
 }
 
+/* ==========================================
+   MAIN SCAN
+========================================== */
+
+async function runScan(){
+ if(S.scanBusy)return;
+ S.scanBusy=true;
+
+ try{
+  const t=now();
+  const candidate=getCandidate(t);
+
+  processLock(candidate);
+  S.lockEngine.lastScan=t;
+
+  if(candidate){
+   S.activeSignals[candidate.b]={
+    leader:candidate.a,
+    coin:candidate.b,
+    dir:candidate.dir,
+    leaderMove:candidate.leaderMove,
+    followerMove:candidate.followerMove,
+    gap:candidate.gap,
+    t:candidate.t
+   };
+  }else if(!S.lockEngine.lock){
+   S.activeSignals={};
+  }
+
+  render();
+ }catch(err){
+  log('Scan error: '+(err?.message||err));
+ }finally{
+  S.scanBusy=false;
+ }
+}
+
+/* ==========================================
+   MAIN RENDER
+========================================== */
+
 function render(){
  updateTrades();
+ updateTrendEngine();
+
  $('clock').textContent=new Date().toLocaleTimeString();
+
  chip('coinfeed',S.coinLive?'COIN FEED: LIVE':'COIN FEED: OFFLINE',S.coinLive);
  chip('wsfeed',S.polyLive?'CONTRACT STREAM: LIVE':'CONTRACT STREAM: OFFLINE',S.polyLive);
 
  COINS.forEach(c=>{
-  const p=S.coinPrice[c],el=$('tick'+c);
-  if(el)el.textContent=p?'$'+p.toLocaleString('en-US',{maximumFractionDigits:4}):'WAITING';
+  const p=S.coinPrice[c];
+  const el=$('tick'+c);
+  if(el)el.textContent=p?
+  '$'+p.toLocaleString('en-US',{maximumFractionDigits:4}):
+  'WAITING';
  });
 
+ /* Trend matrix */
+ renderTrendMatrix();
+
+ /* Coin cards */
  $('coins').innerHTML=COINS.map(c=>{
-  const p=S.coinPrice[c],r1=coinRet(c,1),r60=coinRet(c,60),r900=coinRet(c,900);
+  const p=S.coinPrice[c];
+  const r1=coinRet(c,1);
+  const r60=coinRet(c,60);
+  const r900=coinRet(c,900);
+  const t=S.trends[c]?.['1M'];
+
   return `<div class="coin">
    <div class="coinhead">${c}<span class="small">${LABEL[c]}</span></div>
    <div class="big">${p?'$'+p.toLocaleString('en-US',{maximumFractionDigits:4}):'Waiting…'}</div>
    <div class="small">1s ${pct(r1)} · 1m ${pct(r60)} · 15m ${pct(r900)}</div>
-   <div class="small">${S.coinSeen[c]&&Date.now()-S.coinSeen[c]<15000?'FEED LIVE':S.coinSeen[c]?'FEED STALE':'WAITING FOR TICK'}</div>
+   <div class="coin-trend">
+    <span class="trend-title">1M TREND</span>
+    ${trendHtml(t)}
+   </div>
+   <div class="small" style="margin-top:6px">
+    ${S.coinSeen[c]&&Date.now()-S.coinSeen[c]<15000?'FEED LIVE':S.coinSeen[c]?'FEED STALE':'WAITING'}
+   </div>
   </div>`;
  }).join('');
 
+ /* Contract tape */
  $('contracts').innerHTML=COINS.map(c=>{
   const m=S.markets[c];
+
   if(!m)return `<tr><td>${c}</td><td>—</td><td>—</td><td>—</td><td>NOT FOUND</td></tr>`;
-  const up=S.contractHist[m.up]||[],dn=S.contractHist[m.down]||[];
-  const u=up.at(-1)?.p,d=dn.at(-1)?.p;
+
+  const up=S.contractHist[m.up]||[];
+  const dn=S.contractHist[m.down]||[];
+
+  const u=up.at(-1)?.p;
+  const d=dn.at(-1)?.p;
   const delta=up.length>1?(u-up[0].p)*100:null;
-  return `<tr><td>${c}</td><td>${u===undefined?'—':fmt(u*100,1)+'%'}</td><td>${d===undefined?'—':fmt(d*100,1)+'%'}</td><td>${fmt(delta,1)}¢</td><td><a href="${m.url}" target="_blank">OPEN ↗</a></td></tr>`;
+
+  return `<tr>
+   <td>${c}</td>
+   <td>${u===undefined?'—':fmt(u*100,1)+'%'}</td>
+   <td>${d===undefined?'—':fmt(d*100,1)+'%'}</td>
+   <td>${fmt(delta,1)}¢</td>
+   <td><a href="${m.url}" target="_blank">OPEN ↗</a></td>
+  </tr>`;
  }).join('');
 
  renderTrades();
 
  const active=S.lockEngine.lock?[S.lockEngine.lock.signal]:
-  S.lockEngine.candidate?[S.lockEngine.candidate]:Object.values(S.activeSignals);
+ S.lockEngine.candidate?[S.lockEngine.candidate]:
+ Object.values(S.activeSignals);
 
  if(active.length){
-  const a=active[0],leaderName=a.leader||a.a,coinName=a.coin||a.b;
+  const a=active[0];
+  const leaderName=a.leader||a.a;
+  const coinName=a.coin||a.b;
+
   $('pair').textContent=leaderName+' → '+coinName;
   $('delay').textContent=fmt((Date.now()-(a.t||Date.now()))/1000,1)+'s';
   $('rate').textContent=S.lockEngine.phase;
-  $('call').textContent=S.lockEngine.lock?`LOCKED: ${coinName} ${a.dir}`:`CONFIRMING: ${coinName} ${a.dir}`;
+
+  $('call').textContent=S.lockEngine.lock?
+  `LOCKED: ${coinName} ${a.dir}`:
+  `CONFIRMING: ${coinName} ${a.dir}`;
+
   $('call').className='callbig '+(a.dir==='UP'?'up':'down');
-  $('why').textContent=`${leaderName} is the current eligible leader; ${coinName} is the lagging follower. The same pair must pass 3 consecutive 2-second scans before lock. ZEC can only appear as the follower.`;
-  $('tradeprice').textContent=S.lockEngine.lock?'Pair locked. Paper entry was attempted once using the original confirmed market and token.':'No entry until the same pair passes 3 consecutive scans and its Polymarket book remains fresh.';
+
+  $('why').textContent=
+  `${leaderName} is the current eligible leader; ${coinName} is the lagging follower. Three consecutive scans are required. ZEC cannot lead.`;
+
+  $('tradeprice').textContent=S.lockEngine.lock?
+  'Pair locked. Paper entry attempted once.':
+  'No entry until three confirmation scans pass.';
  }else{
   $('pair').textContent='—';
   $('delay').textContent='—';
   $('rate').textContent=S.lockEngine.phase;
   $('call').textContent='NO TRADE';
   $('call').className='callbig';
-  $('why').textContent='Waiting for BTC, ETH, or SOL to make a qualifying move. ZEC is excluded from leader selection.';
-  $('tradeprice').textContent='No entry until the same pair passes confirmation and the matching Polymarket book is fresh.';
+
+  $('why').textContent=
+  'Waiting for BTC, ETH, or SOL to make a qualifying move. ZEC is excluded from leader selection.';
+
+  $('tradeprice').textContent=
+  'No entry until the same pair passes confirmation.';
  }
 }
 
+/* ==========================================
+   ALERTS AND CONNECTION MANAGEMENT
+========================================== */
+
 let audio=null;
+
 function beep(){
  try{
   audio=audio||new(window.AudioContext||window.webkitAudioContext)();
-  const o=audio.createOscillator(),g=audio.createGain();
-  o.connect(g);g.connect(audio.destination);
-  o.frequency.value=880;g.gain.value=.07;
-  o.start();o.stop(audio.currentTime+.18);
+  const o=audio.createOscillator();
+  const g=audio.createGain();
+
+  o.connect(g);
+  g.connect(audio.destination);
+  o.frequency.value=880;
+  g.gain.value=.07;
+  o.start();
+  o.stop(audio.currentTime+.18);
  }catch{}
 }
+
 $('sound').onclick=()=>{
  S.sound=!S.sound;
  $('sound').textContent=S.sound?'Alerts: ON':'Enable alerts';
  if(S.sound)beep();
 };
+
 $('refresh').onclick=discover;
 
 let ping=null;
+
 function startPing(){
  if(ping)clearInterval(ping);
+
  ping=setInterval(()=>{
   if(S.socket&&S.socket.readyState===1){
    try{S.socket.send('PING')}catch{}
@@ -919,27 +1552,41 @@ function startPing(){
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden){
   if(!S.coinLive)connectCoins();
-  if(!S.polyLive&&Object.keys(S.tokenMap).length)connectPoly(Object.keys(S.tokenMap));
+  if(!S.polyLive&&Object.keys(S.tokenMap).length){
+   connectPoly(Object.keys(S.tokenMap));
+  }
   discover();
  }
 });
-window.addEventListener('online',()=>{connectCoins();discover()});
+
+window.addEventListener('online',()=>{
+ connectCoins();
+ discover();
+});
+
+/* ==========================================
+   INITIALIZATION
+========================================== */
 
 installLockUI();
 connectCoins();
 discover();
 startPing();
+
 setInterval(runScan,2000);
 runScan();
+
 setInterval(checkCoinFreshness,5000);
-setInterval(render,500);
+setInterval(render,1000);
 setInterval(checkSettlements,10000);
+
 setInterval(()=>{
  if(Date.now()-S.lastRefresh>60000){
   S.lastRefresh=Date.now();
   discover();
  }
 },10000);
+
 S.lastRefresh=Date.now();
 
 })();
