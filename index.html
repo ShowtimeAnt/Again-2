@@ -1,139 +1,11 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EyeTrade Dynamic Scanner</title>
-<style>
-:root{--bg:#080b12;--panel:#111827;--line:#263248;--text:#edf2ff;--muted:#8492aa;--green:#21d68b;--red:#ff5368;--yellow:#f7c65c}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial;padding:12px}
-header,.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
-header{margin-bottom:14px}
-h1{font-size:25px;margin:0}h1 span{color:var(--green)}
-.sub,.small{font-size:11px;color:var(--muted);line-height:1.5;margin-top:5px}
-.status,.tag{font-size:10px;padding:7px 9px;border-radius:20px;background:#172033;color:var(--yellow)}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px;margin-bottom:9px;min-width:0}
-.label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
-.value{font-size:23px;font-weight:800;margin-top:7px;overflow-wrap:anywhere}
-.section{font-size:13px;font-weight:800;margin:4px 0 10px}
-.green{color:var(--green)}.red{color:var(--red)}.yellow{color:var(--yellow)}
-.coin{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);gap:8px}
-.coin:last-child{border:0}
-.price{text-align:right;font-size:13px;font-weight:bold}
-.signal{font-size:20px;font-weight:900;margin:12px 0;overflow-wrap:anywhere}
-table{width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap}
-td,th{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line)}
-th{color:var(--muted);font-weight:normal}
-button{background:#172033;border:1px solid var(--line);color:var(--text);padding:9px;border-radius:8px}
-button.danger{color:var(--red)}
-.log{font-size:11px;color:var(--muted);max-height:180px;overflow:auto;line-height:1.5}
-.log div{padding:6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
-.footer{text-align:center;color:var(--muted);font-size:10px;line-height:1.7;margin:15px}
-.metric{font-size:10px;color:var(--muted);margin-top:4px}
-@media(min-width:700px){body{max-width:900px;margin:auto}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-</style>
-</head>
-<body>
-
-<header>
- <div>
-  <h1>EYE<span>TRADE</span></h1>
-  <div class="sub">DYNAMIC LEAD-LAG SCANNER</div>
-  <div class="sub">BTC / ETH / SOL LEADERS • ZEC FOLLOWER ONLY</div>
- </div>
- <div class="status" id="status">STARTING</div>
-</header>
-
-<div class="grid">
- <div class="panel"><div class="label">Wins</div><div class="value green" id="wins">0</div></div>
- <div class="panel"><div class="label">Losses</div><div class="value red" id="losses">0</div></div>
- <div class="panel"><div class="label">Win Rate</div><div class="value" id="rate">0%</div></div>
- <div class="panel"><div class="label">Realized P/L</div><div class="value" id="pnl">$0.00</div></div>
-</div>
-
-<div class="panel">
- <div class="section">CONNECTIONS</div>
- <div class="coin"><strong>Crypto feed</strong><span class="tag" id="cryptoStatus">CONNECTING</span></div>
- <div class="coin"><strong>Polymarket markets</strong><span class="tag" id="marketStatus">SEARCHING</span></div>
- <div class="coin"><strong>Order books</strong><span class="tag" id="bookStatus">WAITING</span></div>
- <div class="small" id="updated">Waiting for live data</div>
- <div class="small" id="diagnostic">Starting diagnostics...</div>
-</div>
-
-<div class="panel">
- <div class="section">LIVE COIN MOVEMENT</div>
- <div id="coins"></div>
- <div class="small">Identical synchronized measurement window for all four coins.</div>
-</div>
-
-<div class="panel">
- <div class="section">DETECTED LEADER</div>
- <div class="row">
-  <div><div class="label">Leader</div><div class="value" id="leader">--</div></div>
-  <div style="text-align:right"><div class="label">15s movement</div><div class="value" id="leaderMove">--</div></div>
- </div>
- <div class="small" id="leaderReason">Waiting for synchronized price data.</div>
-</div>
-
-<div class="panel">
- <div class="section">CURRENT SIGNAL</div>
- <div class="signal yellow" id="signal">WAITING FOR ALIGNMENT</div>
- <div class="small" id="reason">Monitoring all four coins.</div>
- <div class="coin"><span class="label">Leader → follower</span><strong id="pair">--</strong></div>
- <div class="coin"><span class="label">Direction</span><strong id="direction">--</strong></div>
- <div class="coin"><span class="label">Relative lag</span><strong id="lag">--</strong></div>
- <div class="coin"><span class="label">Contract ask</span><strong id="entry">--</strong></div>
- <div class="coin"><span class="label">Signal quality</span><strong id="quality">--</strong></div>
-</div>
-
-<div class="panel">
- <div class="row">
-  <div class="section">ACTIVE PAPER TRADES</div>
-  <span class="tag" id="openCount">0 OPEN</span>
- </div>
- <div style="overflow-x:auto">
- <table>
- <thead><tr><th>PAIR</th><th>DIR</th><th>ENTRY</th><th>NOW</th><th>RETURN</th></tr></thead>
- <tbody id="openTrades"></tbody>
- </table>
- </div>
-</div>
-
-<div class="panel">
- <div class="row">
-  <div class="section">TRADE HISTORY</div>
-  <button class="danger" onclick="clearHistory()">Clear</button>
- </div>
- <div style="overflow-x:auto">
- <table>
- <thead><tr><th>TIME</th><th>PAIR</th><th>DIR</th><th>RESULT</th><th>P/L</th></tr></thead>
- <tbody id="history"></tbody>
- </table>
- </div>
- <div class="small" id="settlementStats">Waiting for completed trades.</div>
-</div>
-
-<div class="panel">
- <div class="section">ACTIVITY / DIAGNOSTICS</div>
- <div class="log" id="log"></div>
-</div>
-
-<div class="footer">
- AUTOMATIC START • PAPER MODE • ZEC FOLLOWER ONLY<br>
- +25% CONTRACT TARGET • -10% CONTRACT STOP<br>
- $10 SIMULATED POSITION • 15-SECOND LEAD-LAG WINDOW<br>
- Keep browser active for continuous monitoring.
-</div>
-
 <script>
 "use strict";
 
-/* ==================================
-   CONFIGURATION
-================================== */
+/* ==========================================
+   EYETRADE CONFIRM & LOCK ENGINE
+   VERSION 20
+========================================== */
 
 const CFG={
  coins:["BTC","ETH","SOL","ZEC"],
@@ -148,6 +20,9 @@ const CFG={
  followerGap:0.015,
  maxOpposition:0.020,
 
+ confirmScans:3,
+ invalidateScans:2,
+
  target:25,
  stop:10,
 
@@ -159,16 +34,12 @@ const CFG={
  marketRefreshMs:20000
 };
 
-const KEY="eyetrade_dynamic_v19";
+const KEY="eyetrade_dynamic_v20";
 
-const prices={
- BTC:[],ETH:[],SOL:[],ZEC:[]
-};
-
+const prices={BTC:[],ETH:[],SOL:[],ZEC:[]};
 const markets={};
 const books={};
 
-let state=loadState();
 let socket=null;
 let reconnectTimer=null;
 let lastMarketRefresh=0;
@@ -178,9 +49,21 @@ let discoveryBusy=false;
 let bookBusy=false;
 let started=false;
 
-/* ==================================
+/* ==========================================
+   CONFIRMATION STATE
+========================================== */
+
+let engine={
+ phase:"SCANNING",
+ candidate:null,
+ confirmations:0,
+ lock:null,
+ invalidations:0
+};
+
+/* ==========================================
    STORAGE
-================================== */
+========================================== */
 
 function emptyState(){
  return {
@@ -200,12 +83,12 @@ function loadState(){
  }
 }
 
+let state=loadState();
+
 function save(){
  try{
   localStorage.setItem(KEY,JSON.stringify(state));
- }catch(e){
-  console.warn("Storage error",e);
- }
+ }catch(e){}
 }
 
 function money(x){
@@ -218,11 +101,8 @@ function pct(x){
 
 function esc(s){
  return String(s??"").replace(/[&<>"']/g,c=>({
-  "&":"&amp;",
-  "<":"&lt;",
-  ">":"&gt;",
-  '"':"&quot;",
-  "'":"&#39;"
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#39;"
  }[c]));
 }
 
@@ -231,7 +111,6 @@ function log(s){
   time:new Date().toLocaleTimeString(),
   message:String(s)
  });
-
  state.events=state.events.slice(0,80);
  save();
  renderLog();
@@ -249,7 +128,6 @@ function renderLog(){
 function feed(id,s,good){
  const e=document.getElementById(id);
  if(!e)return;
-
  e.textContent=s;
  e.style.color=good?"var(--green)":"var(--yellow)";
 }
@@ -260,9 +138,48 @@ function status(s,color){
  e.style.color=color||"var(--yellow)";
 }
 
-/* ==================================
+/* ==========================================
+   ADD LOCK INFORMATION TO EXISTING UI
+========================================== */
+
+function installLockUI(){
+ const signal=document.getElementById("signal");
+ const panel=signal?.closest(".panel");
+ if(!panel)return;
+
+ if(document.getElementById("lockState"))return;
+
+ panel.insertAdjacentHTML("beforeend",`
+  <div class="coin">
+   <span class="label">Engine state</span>
+   <strong id="lockState" class="yellow">SCANNING</strong>
+  </div>
+  <div class="coin">
+   <span class="label">Confirmations</span>
+   <strong id="confirmCount">0 / 3</strong>
+  </div>
+  <div class="coin">
+   <span class="label">Locked follower</span>
+   <strong id="lockedCoin">NONE</strong>
+  </div>
+  <div class="coin">
+   <span class="label">Lock duration</span>
+   <strong id="lockDuration">--</strong>
+  </div>
+  <div class="coin">
+   <span class="label">Invalidation checks</span>
+   <strong id="invalidCount">0 / 2</strong>
+  </div>
+  <div class="small">
+   A locked signal cannot switch followers.
+   Two failed validation checks release the lock.
+  </div>
+ `);
+}
+
+/* ==========================================
    CRYPTO FEED
-================================== */
+========================================== */
 
 function connectPrices(){
  if(socket){
@@ -289,18 +206,14 @@ function connectPrices(){
   ws.send(JSON.stringify({
    type:"subscribe",
    product_ids:[
-    "BTC-USD",
-    "ETH-USD",
-    "SOL-USD",
-    "ZEC-USD"
+    "BTC-USD","ETH-USD","SOL-USD","ZEC-USD"
    ],
    channels:["ticker"]
   }));
 
   feed("cryptoStatus","LIVE",true);
   status("LIVE SCANNING","var(--green)");
-
-  log("Coinbase crypto feed connected.");
+  log("Coinbase feed connected.");
  };
 
  ws.onmessage=e=>{
@@ -312,7 +225,6 @@ function connectPrices(){
   if(m.type!=="ticker"||!m.product_id||!m.price)return;
 
   const coin=m.product_id.split("-")[0];
-
   if(!prices[coin])return;
 
   const p=Number(m.price);
@@ -343,27 +255,17 @@ function connectPrices(){
   status("RECONNECTING");
 
   clearTimeout(reconnectTimer);
-
   reconnectTimer=setTimeout(connectPrices,5000);
  };
 }
 
-/* ==================================
+/* ==========================================
    SYNCHRONIZED PRICE ENGINE
-
-   Every coin uses the same:
-   - End timestamp
-   - Starting timestamp
-   - Measurement duration
-
-   This prevents false lag readings
-   from mismatched price windows.
-================================== */
+========================================== */
 
 function priceAt(coin,time){
  const a=prices[coin];
-
- if(!a||!a.length)return null;
+ if(!a?.length)return null;
 
  let found=null;
 
@@ -384,12 +286,10 @@ function snapshot(){
  if(latest.some(x=>!x))return null;
 
  const end=Math.min(...latest.map(x=>x.t));
- const now=Date.now();
 
- if(now-end>CFG.maxDataAge)return null;
+ if(Date.now()-end>CFG.maxDataAge)return null;
 
  const start=end-CFG.lookback;
-
  const data={};
 
  for(const coin of CFG.coins){
@@ -397,34 +297,26 @@ function snapshot(){
   const current=priceAt(coin,end);
 
   if(!base||!current)return null;
-
   if(start-base.t>CFG.maxBaseAge)return null;
   if(end-current.t>CFG.maxDataAge)return null;
-
-  const movement=
-   ((current.p-base.p)/base.p)*100;
 
   data[coin]={
    start:base.p,
    current:current.p,
-   movement,
+   movement:((current.p-base.p)/base.p)*100,
    startTime:base.t,
    endTime:current.t
   };
  }
 
- return {
-  start,
-  end,
-  data
- };
+ return {start,end,data};
 }
 
-/* ==================================
+/* ==========================================
    DYNAMIC LEADER DETECTION
 
-   ZEC IS NEVER A LEADER.
-================================== */
+   ZEC NEVER LEADS.
+========================================== */
 
 function impulse(coin,snap){
  if(!CFG.leaders.includes(coin))return null;
@@ -435,8 +327,6 @@ function impulse(coin,snap){
  if(Math.abs(total)<CFG.leaderThreshold)return null;
 
  const direction=total>0?"UP":"DOWN";
- const threshold=CFG.leaderThreshold;
-
  let crossedAt=null;
 
  for(const p of prices[coin]){
@@ -444,12 +334,12 @@ function impulse(coin,snap){
 
   const v=((p.p-d.start)/d.start)*100;
 
-  if(direction==="UP"&&v>=threshold){
+  if(direction==="UP"&&v>=CFG.leaderThreshold){
    crossedAt=p.t;
    break;
   }
 
-  if(direction==="DOWN"&&v<=-threshold){
+  if(direction==="DOWN"&&v<=-CFG.leaderThreshold){
    crossedAt=p.t;
    break;
   }
@@ -457,12 +347,7 @@ function impulse(coin,snap){
 
  if(crossedAt===null)return null;
 
- return {
-  coin,
-  direction,
-  move:total,
-  crossedAt
- };
+ return {coin,direction,move:total,crossedAt};
 }
 
 function findLeader(snap){
@@ -475,21 +360,20 @@ function findLeader(snap){
  if(!list.length)return null;
 
  list.sort((a,b)=>a.crossedAt-b.crossedAt);
-
  return list[0];
 }
 
-/* ==================================
-   POLYMARKET MARKET DISCOVERY
-================================== */
+/* ==========================================
+   POLYMARKET DISCOVERY
+========================================== */
 
 function safeArray(v){
  if(Array.isArray(v))return v;
 
  if(typeof v==="string"){
   try{
-   const parsed=JSON.parse(v);
-   return Array.isArray(parsed)?parsed:[];
+   const p=JSON.parse(v);
+   return Array.isArray(p)?p:[];
   }catch(e){return [];}
  }
 
@@ -499,29 +383,16 @@ function safeArray(v){
 function tokenMap(m){
  const labels=safeArray(m.outcomes);
 
- let ids=[];
+ const ids=String(m.version).toLowerCase()==="v2"
+  ?safeArray(m.positionIds)
+  :safeArray(m.clobTokenIds);
 
- if(String(m.version).toLowerCase()==="v2"){
-  ids=safeArray(m.positionIds);
- }else{
-  ids=safeArray(m.clobTokenIds);
- }
+ if(!labels.length||!ids.length||labels.length!==ids.length)return null;
 
- if(!labels.length||!ids.length||labels.length!==ids.length){
-  return null;
- }
+ const normalized=labels.map(x=>String(x).trim().toLowerCase());
 
- const normalized=labels.map(x=>
-  String(x).trim().toLowerCase()
- );
-
- const upIndex=normalized.findIndex(x=>
-  x==="up"||x==="yes"
- );
-
- const downIndex=normalized.findIndex(x=>
-  x==="down"||x==="no"
- );
+ const upIndex=normalized.findIndex(x=>x==="up"||x==="yes");
+ const downIndex=normalized.findIndex(x=>x==="down"||x==="no");
 
  if(upIndex<0||downIndex<0)return null;
 
@@ -536,7 +407,6 @@ function isUsableMarket(m){
  if(m.enableOrderBook===false)return false;
 
  const ids=tokenMap(m);
-
  return !!(ids?.up&&ids?.down);
 }
 
@@ -550,11 +420,7 @@ function eventSlug(coin,cycle){
 
 async function fetchJSON(url){
  const r=await fetch(url,{cache:"no-store"});
-
- if(!r.ok){
-  throw new Error("HTTP "+r.status);
- }
-
+ if(!r.ok)throw new Error("HTTP "+r.status);
  return r.json();
 }
 
@@ -567,13 +433,12 @@ async function fetchEventBySlug(slug){
  for(const url of urls){
   try{
    const data=await fetchJSON(url);
-
    if(Array.isArray(data)&&data.length)return data[0];
-   if(data&&data.id)return data;
+   if(data?.id)return data;
   }catch(e){}
  }
 
- throw new Error("Event not found: "+slug);
+ throw new Error("Event not found");
 }
 
 async function fetchMarketBySlug(slug){
@@ -581,9 +446,7 @@ async function fetchMarketBySlug(slug){
   "https://gamma-api.polymarket.com/markets?slug="+encodeURIComponent(slug)
  );
 
- if(Array.isArray(data)&&data.length)return data[0];
-
- return null;
+ return Array.isArray(data)&&data.length?data[0]:null;
 }
 
 function eventMarkets(event){
@@ -594,9 +457,7 @@ function eventMarkets(event){
 }
 
 function marketMatchesCoin(m,coin){
- const text=(
-  (m.question||"")+" "+(m.slug||"")
- ).toLowerCase();
+ const text=((m.question||"")+" "+(m.slug||"")).toLowerCase();
 
  const names={
   BTC:["bitcoin","btc"],
@@ -610,12 +471,9 @@ function marketMatchesCoin(m,coin){
 
 async function discoverOneCoin(coin,cycle){
  const slug=eventSlug(coin,cycle);
-
  let event=null;
 
- try{
-  event=await fetchEventBySlug(slug);
- }catch(e){}
+ try{event=await fetchEventBySlug(slug);}catch(e){}
 
  let candidates=eventMarkets(event);
 
@@ -630,24 +488,21 @@ async function discoverOneCoin(coin,cycle){
   isUsableMarket(m)&&marketMatchesCoin(m,coin)
  );
 
- if(usable.length){
-  const selected=usable[0];
+ if(!usable.length)throw new Error(coin+" market unavailable");
 
-  return {
-   coin,
-   market:selected,
-   ids:tokenMap(selected)
-  };
- }
+ const selected=usable[0];
 
- throw new Error(coin+" market unavailable or token parsing failed.");
+ return {
+  coin,
+  market:selected,
+  ids:tokenMap(selected)
+ };
 }
 
 async function discoverMarkets(){
  if(discoveryBusy)return;
 
  discoveryBusy=true;
-
  feed("marketStatus","LOOKING UP",false);
 
  try{
@@ -655,11 +510,8 @@ async function discoverMarkets(){
 
   const results=await Promise.all(
    CFG.coins.map(async coin=>{
-    try{
-     return await discoverOneCoin(coin,cycle);
-    }catch(e){
-     return {coin,error:e.message};
-    }
+    try{return await discoverOneCoin(coin,cycle);}
+    catch(e){return {coin,error:e.message};}
    })
   );
 
@@ -678,7 +530,6 @@ async function discoverMarkets(){
      _upToken:r.ids.up,
      _downToken:r.ids.down
     };
-
     good.push(r.coin);
    }else{
     bad.push(r.coin+": "+r.error);
@@ -692,8 +543,7 @@ async function discoverMarkets(){
   feed("marketStatus",count+"/4 MARKETS",count===4);
 
   if(good.length)log("Markets connected: "+good.join(", "));
-
-  if(bad.length)bad.forEach(x=>log("MARKET: "+x));
+  bad.forEach(x=>log("MARKET: "+x));
 
   diagnostic(
    count+"/4 markets discovered. "+
@@ -709,15 +559,14 @@ async function discoverMarkets(){
  }
 }
 
-/* ==================================
+/* ==========================================
    ORDER BOOKS
-================================== */
+========================================== */
 
 function best(levels,side){
  if(!Array.isArray(levels)||!levels.length)return null;
 
- const v=levels
-  .map(x=>Number(x.price))
+ const v=levels.map(x=>Number(x.price))
   .filter(x=>Number.isFinite(x)&&x>0);
 
  if(!v.length)return null;
@@ -732,21 +581,20 @@ async function getBook(token){
 }
 
 function parseSide(data,token){
- const bid=best(data.bids,"bid");
- const ask=best(data.asks,"ask");
-
- return {bid,ask,token};
+ return {
+  bid:best(data.bids,"bid"),
+  ask:best(data.asks,"ask"),
+  token
+ };
 }
 
 async function refreshBooks(){
  if(bookBusy)return;
-
  bookBusy=true;
 
  try{
   await Promise.all(CFG.coins.map(async coin=>{
    const m=markets[coin];
-
    if(!m)return;
 
    try{
@@ -761,7 +609,6 @@ async function refreshBooks(){
      market:m,
      updatedAt:Date.now()
     };
-
    }catch(e){
     delete books[coin];
     log(coin+" book error: "+e.message);
@@ -779,23 +626,12 @@ async function refreshBooks(){
  }
 }
 
-/* ==================================
-   ACTUAL LAG CALCULATION
-
-   UP:
-   leader return - follower return
-
-   DOWN:
-   follower return - leader return
-
-   A flat follower qualifies.
-   A slightly opposite follower qualifies.
-   A sharply opposite follower is rejected.
-================================== */
+/* ==========================================
+   CANDIDATE DETECTION
+========================================== */
 
 function getSignal(){
  const snap=snapshot();
-
  latestLeader=findLeader(snap);
 
  if(!snap||!latestLeader)return null;
@@ -803,7 +639,7 @@ function getSignal(){
  const leader=latestLeader;
  const leaderMove=snap.data[leader.coin].movement;
 
- let candidates=[];
+ const candidates=[];
 
  for(const coin of CFG.followers){
   if(coin===leader.coin)continue;
@@ -812,10 +648,8 @@ function getSignal(){
 
   const opposition=
    leader.direction==="UP"
-    ? followerMove<0
-      ?Math.abs(followerMove):0
-    : followerMove>0
-      ?Math.abs(followerMove):0;
+    ?Math.max(0,-followerMove)
+    :Math.max(0,followerMove);
 
   if(opposition>CFG.maxOpposition)continue;
 
@@ -826,7 +660,6 @@ function getSignal(){
 
   if(gap<CFG.followerGap)continue;
 
-  /* Reject a follower that crossed first. */
   const followerImpulse=impulse(coin,snap);
 
   if(
@@ -845,10 +678,9 @@ function getSignal(){
    contract.ask===null||
    contract.bid===null||
    contract.ask<=0||
-   contract.ask>=1
+   contract.ask>=1||
+   contract.ask<contract.bid
   )continue;
-
-  if(contract.ask<contract.bid)continue;
 
   candidates.push({
    leader:leader.coin,
@@ -871,9 +703,118 @@ function getSignal(){
  return candidates[0];
 }
 
-/* ==================================
-   PAPER TRADE SYSTEM
-================================== */
+/* ==========================================
+   CONFIRM & LOCK ENGINE
+========================================== */
+
+function sameSetup(a,b){
+ return !!a&&!!b&&
+  a.leader===b.leader&&
+  a.coin===b.coin&&
+  a.direction===b.direction&&
+  String(a.market.id)===String(b.market.id);
+}
+
+function unlock(reason){
+ if(!engine.lock)return;
+
+ log(
+  "LOCK INVALIDATED: "+
+  engine.lock.leader+" → "+engine.lock.coin+
+  " | "+reason
+ );
+
+ engine.lock=null;
+ engine.candidate=null;
+ engine.confirmations=0;
+ engine.invalidations=0;
+ engine.phase="SCANNING";
+ latestSignal=null;
+}
+
+function processConfirmation(candidate){
+ /* --------------------------------------
+    ALREADY LOCKED: NEVER SWITCH COINS
+ -------------------------------------- */
+
+ if(engine.lock){
+  const valid=
+   sameSetup(engine.lock.signal,candidate)&&
+   candidate.gap>=CFG.followerGap&&
+   candidate.opposition<=CFG.maxOpposition;
+
+  if(valid){
+   engine.invalidations=0;
+
+   /* Update prices for the SAME locked pair. */
+   engine.lock.signal=candidate;
+   engine.phase="LOCKED";
+   latestSignal=candidate;
+
+  }else{
+   engine.invalidations++;
+
+   if(engine.invalidations>=CFG.invalidateScans){
+    unlock("Original relationship failed validation");
+   }else{
+    engine.phase="LOCK CHECK";
+   }
+  }
+
+  return;
+ }
+
+ /* --------------------------------------
+    NOT LOCKED: BUILD CONFIRMATIONS
+ -------------------------------------- */
+
+ if(!candidate){
+  engine.candidate=null;
+  engine.confirmations=0;
+  engine.phase="SCANNING";
+  latestSignal=null;
+  return;
+ }
+
+ if(sameSetup(engine.candidate,candidate)){
+  engine.confirmations++;
+ }else{
+  engine.candidate=candidate;
+  engine.confirmations=1;
+ }
+
+ engine.phase="CONFIRMING";
+
+ if(engine.confirmations>=CFG.confirmScans){
+
+  engine.lock={
+   signal:candidate,
+   lockedAt:Date.now(),
+   entryCreated:false
+  };
+
+  engine.phase="LOCKED";
+  engine.invalidations=0;
+  latestSignal=candidate;
+
+  log(
+   "LOCK CONFIRMED: "+
+   candidate.leader+" → "+candidate.coin+
+   " "+candidate.direction+
+   " | "+CFG.confirmScans+" confirmations"
+  );
+
+  /* Only one entry attempt per lock. */
+  if(!engine.lock.entryCreated){
+   engine.lock.entryCreated=true;
+   enterTrade(candidate);
+  }
+ }
+}
+
+/* ==========================================
+   PAPER TRADING
+========================================== */
 
 function currentWindow(){
  return String(Math.floor(Date.now()/900000));
@@ -881,13 +822,10 @@ function currentWindow(){
 
 function canEnter(){
  const key=currentWindow();
-
  state.windowCounts[key]=state.windowCounts[key]||0;
 
  for(const k of Object.keys(state.windowCounts)){
-  if(Number(k)<Number(key)-2){
-   delete state.windowCounts[k];
-  }
+  if(Number(k)<Number(key)-2)delete state.windowCounts[k];
  }
 
  return state.windowCounts[key]<CFG.maxEntries;
@@ -896,16 +834,16 @@ function canEnter(){
 function enterTrade(s){
  if(!s||!canEnter())return;
 
- /* Never enter the same contract twice,
-    including after it has been closed. */
-
  const exists=state.trades.some(t=>
   t.marketId===String(s.market.id)&&
   t.coin===s.coin&&
   t.direction===s.direction
  );
 
- if(exists)return;
+ if(exists){
+  log("Duplicate contract blocked.");
+  return;
+ }
 
  const entry=s.contract.ask;
 
@@ -925,7 +863,6 @@ function enterTrade(s){
   token:s.contract.token,
 
   endDate:s.market.endDate||s.market.end_date||null,
-
   marketQuestion:s.market.question||"",
 
   openedAt:Date.now(),
@@ -944,13 +881,12 @@ function enterTrade(s){
  state.trades.push(t);
 
  const key=currentWindow();
-
  state.windowCounts[key]=(state.windowCounts[key]||0)+1;
 
  save();
 
  log(
-  "ENTRY "+t.leader+" → "+t.coin+
+  "PAPER ENTRY "+t.leader+" → "+t.coin+
   " "+t.direction+
   " | Gap "+t.gap.toFixed(3)+
   " | Ask "+entry.toFixed(3)
@@ -966,42 +902,32 @@ function closeTrade(t,result,exit,why){
  t.status=result;
  t.exit=exit;
  t.returnPct=ret;
-
  t.pnl=t.paperValue*ret/100;
-
  t.closedAt=Date.now();
  t.reason=why;
 
  state.history.unshift({...t});
-
  state.history=state.history.slice(0,500);
 
  save();
 
  log(
   t.leader+" → "+t.coin+
-  " "+result+
-  " | "+pct(ret)+
+  " "+result+" | "+pct(ret)+
   " | "+money(t.pnl)
  );
 }
 
-/* ==================================
-   SETTLEMENT VERIFICATION
-
-   Always check original market ID.
-   Never use the next market's book.
-================================== */
+/* ==========================================
+   VERIFIED SETTLEMENT
+========================================== */
 
 async function checkSettlement(t){
- if(t.status!=="OPEN")return;
-
- if(!t.endDate)return;
+ if(t.status!=="OPEN"||!t.endDate)return;
 
  const end=Date.parse(t.endDate);
 
  if(!Number.isFinite(end)||Date.now()<end+15000)return;
-
  if(t.checkingSettlement)return;
 
  t.checkingSettlement=true;
@@ -1021,8 +947,7 @@ async function checkSettlement(t){
   const values=safeArray(m.outcomePrices).map(Number);
 
   const wanted=t.direction==="UP"
-   ?["up","yes"]
-   :["down","no"];
+   ?["up","yes"]:["down","no"];
 
   const i=labels.findIndex(x=>wanted.includes(x));
 
@@ -1031,19 +956,9 @@ async function checkSettlement(t){
   const settlement=values[i];
 
   if(settlement>=0.95){
-   closeTrade(
-    t,
-    "SETTLED WIN",
-    1,
-    "Polymarket confirmed winning outcome"
-   );
+   closeTrade(t,"SETTLED WIN",1,"Polymarket confirmed winning outcome");
   }else if(settlement<=0.05){
-   closeTrade(
-    t,
-    "SETTLED LOSS",
-    0,
-    "Polymarket confirmed losing outcome"
-   );
+   closeTrade(t,"SETTLED LOSS",0,"Polymarket confirmed losing outcome");
   }
 
  }catch(e){
@@ -1053,22 +968,17 @@ async function checkSettlement(t){
  }
 }
 
-/* ==================================
+/* ==========================================
    ORIGINAL CONTRACT MONITORING
-================================== */
+========================================== */
 
 async function updateTrades(){
  const open=state.trades.filter(t=>t.status==="OPEN");
 
  for(const t of open){
-
   if(t.status!=="OPEN")continue;
 
-  /* Settlement is checked regardless
-     of whether the order book is available. */
-
   await checkSettlement(t);
-
   if(t.status!=="OPEN")continue;
 
   if(Date.now()-t.lastBookCheck<CFG.bookRefreshMs)continue;
@@ -1076,11 +986,7 @@ async function updateTrades(){
   t.lastBookCheck=Date.now();
 
   try{
-   /* Use stored original token.
-      Never use the current market token. */
-
    const data=await getBook(t.token);
-
    const bid=best(data.bids,"bid");
 
    if(bid===null)continue;
@@ -1090,19 +996,9 @@ async function updateTrades(){
    const ret=((bid-t.entry)/t.entry)*100;
 
    if(ret>=CFG.target){
-    closeTrade(
-     t,
-     "TARGET HIT",
-     bid,
-     "Original contract bid reached +25%"
-    );
+    closeTrade(t,"TARGET HIT",bid,"Original contract bid reached +25%");
    }else if(ret<=-CFG.stop){
-    closeTrade(
-     t,
-     "STOP HIT",
-     bid,
-     "Original contract bid reached -10%"
-    );
+    closeTrade(t,"STOP HIT",bid,"Original contract bid reached -10%");
    }
 
   }catch(e){
@@ -1113,9 +1009,9 @@ async function updateTrades(){
  save();
 }
 
-/* ==================================
-   DISPLAY
-================================== */
+/* ==========================================
+   LIVE DISPLAY
+========================================== */
 
 function renderPrices(){
  const snap=snapshot();
@@ -1123,14 +1019,11 @@ function renderPrices(){
  document.getElementById("coins").innerHTML=
  CFG.coins.map(c=>{
   const a=prices[c];
-
   const p=a.length?a[a.length-1].p:null;
-
   const m=snap?snap.data[c].movement:null;
 
   const role=CFG.leaders.includes(c)
-   ?"LEADER ELIGIBLE"
-   :"FOLLOWER ONLY";
+   ?"LEADER ELIGIBLE":"FOLLOWER ONLY";
 
   return `
    <div class="coin">
@@ -1138,15 +1031,41 @@ function renderPrices(){
      <strong>${c}</strong>
      <div class="small">${role} • ${p?money(p):"Waiting"}</div>
     </div>
-    <div class="price ${
-     m>0?"green":m<0?"red":""
-    }">
+    <div class="price ${m>0?"green":m<0?"red":""}">
      ${m===null?"--":pct(m)}
      <div class="small">15-second move</div>
     </div>
    </div>
   `;
  }).join("");
+}
+
+function renderLock(){
+ const phase=document.getElementById("lockState");
+ if(!phase)return;
+
+ phase.textContent=engine.phase;
+
+ phase.className=
+  engine.phase==="LOCKED"?"green":
+  engine.phase==="LOCK CHECK"?"red":"yellow";
+
+ document.getElementById("confirmCount").textContent=
+  Math.min(engine.confirmations,CFG.confirmScans)+
+  " / "+CFG.confirmScans;
+
+ document.getElementById("lockedCoin").textContent=
+  engine.lock
+   ?engine.lock.signal.leader+" → "+engine.lock.signal.coin
+   :"NONE";
+
+ document.getElementById("lockDuration").textContent=
+  engine.lock
+   ?Math.floor((Date.now()-engine.lock.lockedAt)/1000)+" sec"
+   :"--";
+
+ document.getElementById("invalidCount").textContent=
+  engine.invalidations+" / "+CFG.invalidateScans;
 }
 
 function renderSignal(){
@@ -1160,41 +1079,55 @@ function renderSignal(){
   l?pct(l.move):"--";
 
  document.getElementById("leaderReason").textContent=
-  l?
-  l.coin+" crossed the threshold first among eligible leaders. ZEC cannot lead.":
-  "Waiting for a qualifying BTC, ETH or SOL impulse.";
+  l
+   ?l.coin+" crossed first among eligible leaders. ZEC cannot lead."
+   :"Waiting for a qualifying BTC, ETH or SOL impulse.";
 
  const call=document.getElementById("signal");
 
  if(!s){
-  call.textContent="NO CONFIRMED SIGNAL";
+  call.textContent=
+   engine.phase==="CONFIRMING"
+    ?"VERIFYING CANDIDATE "+engine.confirmations+"/"+CFG.confirmScans
+    :engine.phase==="LOCK CHECK"
+     ?"CHECKING ORIGINAL LOCK"
+     :"NO CONFIRMED SIGNAL";
+
   call.className="signal yellow";
 
   document.getElementById("reason").textContent=
-   "Waiting for synchronized data, a confirmed leader, a lagging follower and a valid contract.";
+   engine.phase==="CONFIRMING"
+    ?"Candidate must survive three consecutive scans."
+    :"Waiting for synchronized data and a verified leader/follower relationship.";
 
   ["pair","direction","lag","entry","quality"].forEach(id=>{
    document.getElementById(id).textContent="--";
   });
 
+  renderLock();
   return;
  }
 
- call.textContent=s.direction+" — "+s.leader+" → "+s.coin;
+ call.textContent=
+  engine.phase==="LOCKED"
+   ?"LOCKED — "+s.direction+" — "+s.leader+" → "+s.coin
+   :"VERIFYING — "+s.leader+" → "+s.coin;
 
- call.className="signal "+
-  (s.direction==="UP"?"green":"red");
+ call.className="signal "+(
+  engine.phase==="LOCKED"
+   ?s.direction==="UP"?"green":"red"
+   :"yellow"
+ );
 
  document.getElementById("reason").textContent=
   "Leader "+pct(s.leaderMove)+
   " | Follower "+pct(s.followerMove)+
-  " | Relative lag "+s.gap.toFixed(3)+" percentage points.";
+  " | Relative lag "+s.gap.toFixed(3)+" pp.";
 
  document.getElementById("pair").textContent=
   s.leader+" → "+s.coin;
 
  const dir=document.getElementById("direction");
-
  dir.textContent=s.direction;
  dir.className=s.direction==="UP"?"green":"red";
 
@@ -1205,7 +1138,11 @@ function renderSignal(){
   s.contract.ask.toFixed(3);
 
  document.getElementById("quality").textContent=
-  s.gap>=0.05?"STRONG":"QUALIFIED";
+  engine.phase==="LOCKED"
+   ?(s.gap>=0.05?"STRONG — LOCKED":"QUALIFIED — LOCKED")
+   :"AWAITING LOCK";
+
+ renderLock();
 }
 
 function render(){
@@ -1238,14 +1175,13 @@ function render(){
   (n?wins/n*100:0).toFixed(1)+"%";
 
  const pe=document.getElementById("pnl");
-
  pe.textContent=money(pnl);
  pe.className="value "+(pnl>=0?"green":"red");
 
  document.getElementById("settlementStats").textContent=
-  "Confirmed settlements: "+
-  settledWins+" wins / "+settledLosses+" losses. "+
-  "Target/stop exits are counted separately in history.";
+  "Confirmed settlements: "+settledWins+
+  " wins / "+settledLosses+
+  " losses. Target/stop exits counted separately.";
 
  const open=state.trades.filter(t=>t.status==="OPEN");
 
@@ -1253,38 +1189,48 @@ function render(){
   open.length+" OPEN";
 
  document.getElementById("openTrades").innerHTML=
- open.length?open.map(t=>{
-  const ret=t.entry>0?
-   ((t.current-t.entry)/t.entry)*100:0;
+  open.length?open.map(t=>{
+   const ret=t.entry>0?
+    ((t.current-t.entry)/t.entry)*100:0;
 
-  return `
-   <tr>
-    <td>${esc(t.leader)}→${esc(t.coin)}</td>
-    <td class="${t.direction==="UP"?"green":"red"}">${esc(t.direction)}</td>
-    <td>${Number(t.entry).toFixed(3)}</td>
-    <td>${Number(t.current).toFixed(3)}</td>
-    <td class="${ret>=0?"green":"red"}">${pct(ret)}</td>
-   </tr>
-  `;
- }).join(""):'<tr><td colspan="5">No open trades</td></tr>';
+   return `
+    <tr>
+     <td>${esc(t.leader)}→${esc(t.coin)}</td>
+     <td class="${t.direction==="UP"?"green":"red"}">${esc(t.direction)}</td>
+     <td>${Number(t.entry).toFixed(3)}</td>
+     <td>${Number(t.current).toFixed(3)}</td>
+     <td class="${ret>=0?"green":"red"}">${pct(ret)}</td>
+    </tr>
+   `;
+  }).join(""):'<tr><td colspan="5">No open trades</td></tr>';
 
  document.getElementById("history").innerHTML=
- state.history.length?state.history.slice(0,40).map(t=>`
-  <tr>
-   <td>${new Date(t.closedAt||t.openedAt).toLocaleTimeString()}</td>
-   <td>${esc(t.leader)}→${esc(t.coin)}</td>
-   <td class="${t.direction==="UP"?"green":"red"}">${esc(t.direction)}</td>
-   <td>${esc(t.status)}</td>
-   <td class="${t.pnl>=0?"green":"red"}">${money(t.pnl)}</td>
-  </tr>
- `).join(""):'<tr><td colspan="5">No completed trades yet</td></tr>';
+  state.history.length?state.history.slice(0,40).map(t=>`
+   <tr>
+    <td>${new Date(t.closedAt||t.openedAt).toLocaleTimeString()}</td>
+    <td>${esc(t.leader)}→${esc(t.coin)}</td>
+    <td class="${t.direction==="UP"?"green":"red"}">${esc(t.direction)}</td>
+    <td>${esc(t.status)}</td>
+    <td class="${t.pnl>=0?"green":"red"}">${money(t.pnl)}</td>
+   </tr>
+  `).join(""):'<tr><td colspan="5">No completed trades yet</td></tr>';
 
  renderLog();
+ renderLock();
 }
 
-/* ==================================
+/* ==========================================
+   DIAGNOSTICS
+========================================== */
+
+function diagnostic(s){
+ const e=document.getElementById("diagnostic");
+ if(e)e.textContent=s;
+}
+
+/* ==========================================
    MAIN SCANNER
-================================== */
+========================================== */
 
 async function scan(){
  try{
@@ -1292,13 +1238,12 @@ async function scan(){
    discoverMarkets();
   }
 
-  latestSignal=getSignal();
+  const candidate=getSignal();
+
+  /* This is the ONLY path to a new paper entry. */
+  processConfirmation(candidate);
 
   renderSignal();
-
-  if(latestSignal){
-   enterTrade(latestSignal);
-  }
 
   await updateTrades();
 
@@ -1310,34 +1255,34 @@ async function scan(){
 }
 
 function clearHistory(){
- if(!confirm("Delete all current EyeTrade v19 paper trade history?"))return;
+ if(!confirm("Delete all EyeTrade v20 paper history?"))return;
 
  state=emptyState();
-
  save();
 
  render();
-
  log("New paper trading history started.");
 }
 
-/* ==================================
+/* ==========================================
    STARTUP
-================================== */
+========================================== */
 
 async function start(){
  if(started)return;
-
  started=true;
+
+ installLockUI();
 
  status("AUTO STARTING");
 
- log("EyeTrade v19 started.");
+ log("EyeTrade v20 Confirm & Lock started.");
  log("Eligible leaders: BTC / ETH / SOL.");
  log("ZEC is permanently follower-only.");
- log("Synchronized price measurement enabled.");
- log("Original contract tracking enabled.");
- log("Settlement verification enabled.");
+ log("Confirmation requirement: 3 consecutive scans.");
+ log("Invalidation requirement: 2 failed checks.");
+ log("Locked follower cannot be replaced by another coin.");
+ log("Paper mode only. No automatic orders.");
 
  connectPrices();
 
@@ -1387,7 +1332,4 @@ document.addEventListener("visibilitychange",()=>{
 window.addEventListener("beforeunload",save);
 
 start();
-
 </script>
-</body>
-</html>
