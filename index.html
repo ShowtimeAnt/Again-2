@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EyeTrade V42 — Independent Engine Lock</title>
+<title>EyeTrade V43 — Fast Confirm & 1H Priority</title>
 <style>
 :root{
  --bg:#080c14;--panel:#111a29;--panel2:#182438;--line:#293951;
@@ -84,8 +84,8 @@ footer{text-align:center;padding:18px;color:var(--muted);font-size:10px;line-hei
 </head>
 <body>
 <header>
- <div class="brand">EYE<span>TRADE</span> <small style="font-size:10px;color:var(--purple)">V42 INDEPENDENT LOCK</small></div>
- <div class="sub">5M + 15M + 1H · DYNAMIC LEADER → FOLLOWER → 3/3 CONFIRMATION → PAPER ENTRY</div>
+ <div class="brand">EYE<span>TRADE</span> <small style="font-size:10px;color:var(--purple)">V43 FAST CONFIRM</small></div>
+ <div class="sub">1H PRIMARY · 15M TREND CONTEXT · 5M ENTRY TIMING · DYNAMIC LEADER → FOLLOWER → 3/3 CONFIRMATION</div>
 </header>
 
 <main>
@@ -102,7 +102,7 @@ footer{text-align:center;padding:18px;color:var(--muted);font-size:10px;line-hei
 
 <section class="call">
  <div class="between"><h2>LIVE SIGNAL BOARD</h2><button id="enableAlerts">ENABLE SOUND + NOTIFICATIONS</button></div>
- <div class="small">A candidate is not an entry. Each confirmation requires a new order-book snapshot and new fresh underlying price snapshots. Three confirmations are mandatory. Confirmed locks belong to their own timeframe and remain latched until that engine's market window ends or its market changes.</div>
+ <div class="small">1H is displayed first as the primary timeframe. 15M provides intermediate context and 5M provides faster timing. Engines remain independent. A candidate is not an entry. Each confirmation requires a new order-book snapshot and new fresh underlying price snapshots. Three confirmations are mandatory. After 3/3, the engine attempts a paper entry immediately, subject to the entry safeguards.</div>
  <div id="engines"></div>
 </section>
 
@@ -160,7 +160,7 @@ footer{text-align:center;padding:18px;color:var(--muted);font-size:10px;line-hei
 
 <div id="alertOverlay" role="dialog" aria-modal="true">
  <div id="alertBox">
-  <div class="alertTop"><span class="tag ok" id="alertTimeframe">5M LOCKED</span><span class="tag">PAPER SIGNAL</span></div>
+  <div class="alertTop"><span class="tag ok" id="alertTimeframe">1H LOCKED</span><span class="tag">PAPER SIGNAL</span></div>
   <div class="alertWord green" id="alertDirection">BUY UP</div>
   <div class="alertReason" id="alertSubtitle"></div>
   <div class="alertGrid">
@@ -177,8 +177,10 @@ footer{text-align:center;padding:18px;color:var(--muted);font-size:10px;line-hei
 </div>
 
 <footer>
- EYETRADE V42 · PAPER MODE ONLY · NO REAL ORDERS<br>
+ EYETRADE V43 · PAPER MODE ONLY · NO REAL ORDERS<br>
+ 1H PRIMARY · 15M CONTEXT · 5M TIMING<br>
  ZEC FOLLOWER ONLY · $10 SIMULATED STAKE · +25% TARGET · -10% STOP<br>
+ 3/3 confirmation triggers an immediate entry attempt. A 3¢ anti-chase limit prevents late paper entries.<br>
  Official win/loss = Polymarket settlement. Simulated P/L = paper exit execution.<br>
  Simulated fills are estimates, not verified executions. Browser testing has not been performed.
 </footer>
@@ -189,14 +191,21 @@ footer{text-align:center;padding:18px;color:var(--muted);font-size:10px;line-hei
 const CFG={
  coins:["BTC","ETH","SOL","ZEC"],
  leaders:["BTC","ETH","SOL"],
- stake:10,target:25,stop:10,maxSpread:.04,maxSlippage:.015,maxOpen:6,
- priceAge:12000,bookAge:12000,historyMs:3900000,scanMs:1500,bookMs:4000,marketMs:15000,
- confirmScans:3,minLeaderMove:.025,minFollowerMove:.008,minLeaderSeparation:.12,
- minGap:.008,minRepriceGap:.008,maxFollowerRepriceRatio:.85,
+ stake:10,target:25,stop:10,
+ maxSpread:.04,maxSlippage:.015,maxEntryChase:.03,maxOpen:6,
+ priceAge:12000,bookAge:12000,historyMs:3900000,
+ scanMs:1500,bookMs:4000,marketMs:15000,
+ confirmScans:3,minLeaderMove:.025,minFollowerMove:.008,
+ minLeaderSeparation:.12,minGap:.008,minRepriceGap:.008,
+ maxFollowerRepriceRatio:.85,
+
+ /* 1H primary, 15M context, 5M timing.
+    confirmMinute:0 means enter as soon as 3/3 is reached.
+    entryEnd remains a safety cutoff near expiry. */
  engines:[
-  {id:"5m",ms:300000,slug:"5m",preMinute:2,confirmMinute:3,entryEnd:4,trendMs:300000},
-  {id:"15m",ms:900000,slug:"15m",preMinute:10,confirmMinute:13,entryEnd:14,trendMs:900000},
-  {id:"1h",ms:3600000,slug:"1h",preMinute:40,confirmMinute:50,entryEnd:55,trendMs:3600000}
+  {id:"1h",role:"PRIMARY TIMEFRAME",ms:3600000,slug:"1h",preMinute:0,confirmMinute:0,entryEnd:55,trendMs:3600000},
+  {id:"15m",role:"TREND CONTEXT",ms:900000,slug:"15m",preMinute:0,confirmMinute:0,entryEnd:14,trendMs:900000},
+  {id:"5m",role:"ENTRY TIMING",ms:300000,slug:"5m",preMinute:0,confirmMinute:0,entryEnd:4,trendMs:300000}
  ]
 };
 
@@ -242,14 +251,17 @@ function save(){
    const e=S.engines[id];
    data[id]={calls:e.calls.slice(0,400),trades:e.trades,closed:e.closed.slice(0,500)};
   }
+  localStorage.setItem("eyetrade_v43_data",JSON.stringify(data));
   localStorage.setItem("eyetrade_v42_data",JSON.stringify(data));
   localStorage.setItem("eyetrade_v41_data",JSON.stringify(data));
+  localStorage.setItem("eyetrade_v43_prices",JSON.stringify(S.prices));
   localStorage.setItem("eyetrade_v42_prices",JSON.stringify(S.prices));
  }catch(e){}
 }
 function load(){
  try{
   const data=JSON.parse(
+   localStorage.getItem("eyetrade_v43_data")||
    localStorage.getItem("eyetrade_v42_data")||
    localStorage.getItem("eyetrade_v41_data")||
    localStorage.getItem("eyetrade_v40_data")||
@@ -272,6 +284,7 @@ function load(){
  }catch(e){}
  try{
   const p=JSON.parse(
+   localStorage.getItem("eyetrade_v43_prices")||
    localStorage.getItem("eyetrade_v42_prices")||
    localStorage.getItem("eyetrade_v41_prices")||
    localStorage.getItem("eyetrade_v40_prices")||
@@ -470,7 +483,6 @@ async function discoverEngine(id){
      delete e.books[r.coin];
      delete e.contracts[old.market.id+"|"+r.coin+"|UP"];
      delete e.contracts[old.market.id+"|"+r.coin+"|DOWN"];
-
      if(e.lock&&e.lock.coin===r.coin&&e.lock.marketId!==String(r.market.id)){
       log(id+" lock reset: locked market identity changed for "+r.coin);
       e.lock=null;e.candidate=null;e.lastConfirmed=null;
@@ -805,6 +817,19 @@ function enterTrade(e,s){
  const fill=buyFill(b,CFG.stake);
  if(!fill){e.lastReject="CONFIRMED — insufficient ask depth";return false}
 
+ /* ANTI-CHASE:
+    Compare the current fill against the immutable entry reference
+    captured at the moment the 3/3 lock was confirmed.
+    Example: a 41¢ lock allows up to 44¢, not 53¢. */
+ const lockedEntry=finite(lock.lockedEntry)?lock.lockedEntry:lock.entry;
+ const maxAllowedEntry=lockedEntry+CFG.maxEntryChase;
+
+ if(fill.vwap>maxAllowedEntry){
+  e.lastReject="ENTRY REJECTED — PRICE RAN TOO FAR FROM LOCK ("+
+   cents(fill.vwap)+" vs max "+cents(maxAllowedEntry)+")";
+  return false;
+ }
+
  const top=best(b,"asks"),slippage=(fill.vwap-top)/top;
  if(!finite(top)||slippage>CFG.maxSlippage){
   e.lastReject="CONFIRMED — entry slippage too high";return false;
@@ -835,7 +860,9 @@ function enterTrade(e,s){
   outcomeIndex:outcome.index,outcomeLabel:outcome.label,
   marketQuestion:m.market.question||m.event.title||"",endDate:m.end,
   window:w.key,opened:now(),stake:fill.cost,shares:fill.shares,
-  entry:fill.vwap,entryAsk:top,current:best(b,"bids"),
+  entry:fill.vwap,entryAsk:top,lockedEntry,
+  chaseAllowance:CFG.maxEntryChase,
+  current:best(b,"bids"),
   target,stop,actualTarget:(target/fill.vwap-1)*100,
   peak:0,status:"OPEN",confirmations:lock.count,
   confirmationCount:lock.count,confirmedAt:lock.confirmedAt,
@@ -845,7 +872,9 @@ function enterTrade(e,s){
 
  e.trades.push(t);
  e.lastReject="CONFIRMED 3/3 — PAPER ENTRY ACCEPTED";
- log(e.cfg.id+" LOCKED "+lock.leader+" → "+lock.coin+" "+lock.direction+" — PAPER ENTRY @ "+cents(fill.vwap));
+ log(e.cfg.id+" LOCKED "+lock.leader+" → "+lock.coin+" "+lock.direction+
+  " — PAPER ENTRY @ "+cents(fill.vwap)+
+  " (LOCK "+cents(lockedEntry)+")");
  save();showLockAlert(e,t);return true;
 }
 async function updateEngineTrades(e){
@@ -910,7 +939,7 @@ function showLockAlert(e,t){
  $("alertStake").textContent=money(t.stake);
  $("alertTargetReturn").textContent=pct(t.actualTarget);
  $("alertShares").textContent=t.shares.toFixed(3);
- $("alertExplanation").textContent="Confirmed signal. Paper entry uses simulated ask-side VWAP. Target and stop are simulated execution exits; they do not determine the official settlement result.";
+ $("alertExplanation").textContent="Confirmed signal. Paper entry uses simulated ask-side VWAP. Entry is rejected if the fill rises more than 3¢ above the locked signal price. Target and stop are simulated execution exits.";
  $("alertOverlay").style.display="flex";
  playAlert();
  if(navigator.vibrate)navigator.vibrate([250,100,250]);
@@ -933,7 +962,6 @@ $("enableAlerts").onclick=async()=>{
 function runEngine(e){
  const w=engineWindow(e);
 
- /* A new timeframe window is the normal lock reset point. */
  if(e.activeWindow!==w.key){
   if(e.activeWindow!==null){
    log(e.cfg.id+" window ended — previous engine lock released.");
@@ -944,8 +972,7 @@ function runEngine(e){
   e.candidate=null;
  }
 
- /* A confirmed lock is latched. Do not run candidate detection again
-    to replace it or erase it because of a temporary signal failure. */
+ /* A confirmed lock is latched. */
  if(e.lock&&e.lock.confirmedAt){
   if(e.lock.engineId!==e.cfg.id||e.lock.window!==w.key){
    e.lock=null;
@@ -963,6 +990,8 @@ function runEngine(e){
     direction:e.lock.direction
    };
 
+   /* Immediate attempt after 3/3.
+      The entry cutoff and all safety checks still apply. */
    if(w.minute>=e.cfg.confirmMinute&&w.minute<e.cfg.entryEnd){
     const accepted=enterTrade(e,e.lock);
     if(!accepted&&!alreadyTraded(e,w,e.lock.coin)){
@@ -984,9 +1013,7 @@ function runEngine(e){
  e.candidate=candidate;
 
  if(!candidate){
-  if(e.lock&&!e.lock.confirmedAt){
-   e.lock=null;
-  }
+  if(e.lock&&!e.lock.confirmedAt)e.lock=null;
   return;
  }
 
@@ -1043,6 +1070,7 @@ function runEngine(e){
    count:1,
    window:w.key,
    confirmedAt:null,
+   lockedEntry:null,
    stage:"CONFIRMING "+confirmed.direction+" 1/3",
    lastSnapshotKey:[
     confirmed.snapshot.bookTimestamp,
@@ -1060,10 +1088,13 @@ function runEngine(e){
 
  if(e.lock.count>=CFG.confirmScans){
   if(!e.lock.confirmedAt){
+   /* Freeze the signal price. It must not drift as later books update. */
+   e.lock.lockedEntry=e.lock.entry;
    e.lock.confirmedAt=now();
    e.lock.stage="CONFIRMED — ENTRY READY";
    e.lastConfirmed={...e.lock};
-   log(e.cfg.id+" LOCKED "+confirmed.leader+" → "+confirmed.coin+" "+confirmed.direction+" — 3/3 DISTINCT SNAPSHOTS");
+   log(e.cfg.id+" LOCKED "+confirmed.leader+" → "+confirmed.coin+" "+confirmed.direction+
+    " — 3/3 DISTINCT SNAPSHOTS — REFERENCE "+cents(e.lock.lockedEntry));
    storeOfficialCall(e,e.lock,w);
   }
 
@@ -1077,7 +1108,7 @@ function runEngine(e){
    e.lock.stage="CONFIRMED — WAITING FOR ENTRY WINDOW";
   }
  }else{
-  e.lock.stage="CONFIRMING "+confirmed.direction+" "+e.lock.count+"/"+CFG.confirmScans;
+  e.lock.stage="CONFIRMING "+confirmed.direction+" "+e.lock.count+"/3";
  }
 }
 
@@ -1132,8 +1163,13 @@ function renderEngine(e){
  const confirmationLabel=confirmed?"CONFIRMED 3/3":count+"/3";
  const official=e.calls.some(x=>x.kind==="OFFICIAL"&&x.window===w.key);
  const lastSnapshot=activeLock?.confirmationSnapshots?.at(-1);
+ const lockedEntry=activeLock?.lockedEntry;
  return`<div class="engine">
-  <div class="engineHead"><div class="engineTitle">${e.cfg.id.toUpperCase()} ENGINE</div><span class="tag ${e.marketCount?"ok":"err"}">MARKETS ${e.marketCount}/4</span><span class="tag ${activeLock?.confirmedAt?"ok":""}">${activeLock?.confirmedAt?"LOCK LATCHED":activeLock?"CONFIRMING":"UNLOCKED"}</span></div>
+  <div class="engineHead">
+   <div><div class="engineTitle">${e.cfg.id.toUpperCase()} ENGINE</div><div class="small">${esc(e.cfg.role)}</div></div>
+   <span class="tag ${e.marketCount?"ok":"err"}">MARKETS ${e.marketCount}/4</span>
+   <span class="tag ${activeLock?.confirmedAt?"ok":""}">${activeLock?.confirmedAt?"LOCK LATCHED":activeLock?"CONFIRMING":"UNLOCKED"}</span>
+  </div>
   <div class="engineCall ${callClass}">${esc(callText)}</div>
   <div class="signalSteps">
    ${step("1. LEADER",activeLock?.leader||leader?.coin||"NONE",!!leader||!!activeLock)}
@@ -1148,10 +1184,10 @@ function renderEngine(e){
    <div class="engineMetric"><span class="label">SIMULATED ENTRY VWAP</span><b>${finite(entry)?cents(entry):"—"}</b></div>
    <div class="engineMetric"><span class="label">TARGET / STOP</span><b>${finite(target)?cents(target):"—"} / ${finite(stop)?cents(stop):"—"}</b></div>
    <div class="engineMetric"><span class="label">CONFIRMATION SCANS</span><b>${confirmationLabel}</b></div>
-   <div class="engineMetric"><span class="label">FOLLOWER UNDERLYING GAP</span><b>${c?pct(c.gap):activeLock?pct(activeLock.gap):"—"}</b></div>
-   <div class="engineMetric"><span class="label">CONTRACT REPRICE GAP</span><b>${c?cents(c.leaderReprice-c.followerReprice):activeLock?cents(activeLock.leaderReprice-activeLock.followerReprice):"—"}</b></div>
+   <div class="engineMetric"><span class="label">LOCKED REFERENCE PRICE</span><b>${finite(lockedEntry)?cents(lockedEntry):"—"}</b></div>
+   <div class="engineMetric"><span class="label">MAX ENTRY PRICE</span><b>${finite(lockedEntry)?cents(lockedEntry+CFG.maxEntryChase):"—"}</b></div>
   </div>
-  <div class="engineStatus">Window minute ${w.minute.toFixed(1)} / ${e.cfg.ms/60000}. Entry window: minute ${e.cfg.confirmMinute}–${e.cfg.entryEnd}. Official call: ${official?"RECORDED":"NOT YET CONFIRMED"}. Engine lock: ${activeLock?.confirmedAt?"LATCHED TO THIS ENGINE":"NOT LATCHED"}.</div>
+  <div class="engineStatus">Window minute ${w.minute.toFixed(1)} / ${e.cfg.ms/60000}. Entry: immediate after 3/3. Cutoff: minute ${e.cfg.entryEnd}. Official call: ${official?"RECORDED":"NOT YET CONFIRMED"}. Engine lock: ${activeLock?.confirmedAt?"LATCHED TO THIS ENGINE":"NOT LATCHED"}.</div>
   <div class="audit">LATEST REASON: ${esc(e.lastReject||"Waiting for scan")} · SIGNAL SCORE: ${c?c.score+" / 99":activeLock?activeLock.score+" / 99":"—"} · CONFIRMED AT: ${confirmed?new Date(confirmed).toLocaleTimeString():"NOT CONFIRMED"} · LAST SNAPSHOT: ${lastSnapshot?new Date(lastSnapshot.time).toLocaleTimeString():"—"} · ZEC LEADER ELIGIBILITY: NEVER</div>
  </div>`;
 }
@@ -1161,7 +1197,7 @@ function renderRelationships(){
   const e=S.engines[cfg.id],l=e.leader,c=e.candidate,k=e.lock;
   const active=k&&k.engineId===cfg.id&&k.window===engineWindow(e).key?k:null;
   return`<div class="between" style="padding:11px 0;border-bottom:1px solid var(--line)">
-   <div><b>${cfg.id.toUpperCase()}</b><div class="small">${active?"Locked leader "+active.leader:l?"Leader "+l.coin+" "+l.direction:"No clear leader"}</div></div>
+   <div><b>${cfg.id.toUpperCase()} · ${esc(cfg.role)}</b><div class="small">${active?"Locked leader "+active.leader:l?"Leader "+l.coin+" "+l.direction:"No clear leader"}</div></div>
    <div style="text-align:right">${active?esc(active.stage):c?"FOLLOWER CANDIDATE":"WAITING"}
    <div class="small">${active?active.coin+" "+active.direction+" "+active.count+"/3":c?c.coin+" "+c.direction:"No follower confirmed"}</div></div>
   </div>`;
@@ -1272,11 +1308,13 @@ document.addEventListener("visibilitychange",()=>{
 });
 async function start(){
  load();
- log("EyeTrade V42 started — paper mode.");
- log("Three independent engines enabled. BTC, ETH and SOL leader-eligible; ZEC follower-only.");
+ log("EyeTrade V43 started — paper mode.");
+ log("1H primary, 15M trend context, 5M entry timing. Engines remain independent.");
+ log("BTC, ETH and SOL leader-eligible; ZEC follower-only.");
  log("Confirmation requires 3 distinct snapshots: fresh book + fresh follower price + fresh leader price.");
- log("Confirmed locks latch to their own engine until that engine's window ends or its market changes.");
- log("A lock from one timeframe cannot authorize another timeframe's entry.");
+ log("3/3 confirmation triggers an immediate entry attempt.");
+ log("Anti-chase guard rejects fills more than 3¢ above the locked signal price.");
+ log("Entry cutoffs, spread, liquidity, slippage and reward/risk checks remain active.");
  log("Official settlement score counts confirmed calls only, once per timeframe/window.");
  log("Paper take-profit/stop-loss results are separate from official settlement.");
  connect();await discoverAll();await scan();
