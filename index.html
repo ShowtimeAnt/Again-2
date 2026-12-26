@@ -1,9 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EyeTrade V32 — Official Call Engine</title>
+<title>EyeTrade V33 — Multi-Timeframe Engine</title>
 <style>
 :root{--bg:#080b12;--panel:#121a29;--panel2:#1a2639;--line:#2b3a53;--txt:#edf3ff;--muted:#91a0b8;--green:#35d69b;--red:#ff6178;--gold:#f1c66b;--purple:#a18bff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#34235d55,transparent 35%),var(--bg);color:var(--txt);font:14px Arial}
@@ -20,19 +21,21 @@ h2{font-size:12px;letter-spacing:1px;margin:0 0 12px;color:#c9c9e9}.label{font-s
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .metric,.tf{padding:11px;border-radius:12px;background:var(--panel2);border:1px solid #ffffff12;min-width:0}
 .metric b{display:block;font-size:19px;margin-top:6px;overflow-wrap:anywhere}
+.tf b{display:block;font-size:21px;margin-top:8px}
+.tfgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .coinrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);gap:8px}.coinrow:last-child{border:0}
 .price{text-align:right;font-weight:900}.scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:10px;min-width:520px}td,th{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:9px}
 button{border:1px solid var(--line);background:#202d43;color:var(--txt);border-radius:8px;padding:8px 11px;font-weight:bold}.danger{color:var(--red)}
 .log{max-height:190px;overflow:auto;font-size:10px;line-height:1.7;color:var(--muted)}.log div{padding:5px 0;border-bottom:1px solid var(--line)}
 footer{text-align:center;padding:16px;color:var(--muted);font-size:10px;line-height:1.7}
-@media(max-width:520px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.tfgrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header>
- <div class="brand">EYE<span>TRADE</span> <small style="font-size:10px;color:var(--purple)">V32 OFFICIAL CALL</small></div>
- <div class="sub">MINUTE-10 DECISION • DYNAMIC LEADERS • ZEC FOLLOWER ONLY • PAPER EXECUTION</div>
+ <div class="brand">EYE<span>TRADE</span> <small style="font-size:10px;color:var(--purple)">V33 MULTI-TIMEFRAME</small></div>
+ <div class="sub">5M + 15M + 1H ANALYSIS • MINUTE-10 OFFICIAL CALL • ZEC FOLLOWER ONLY • PAPER MODE</div>
 </header>
 <main>
 <div class="top">
@@ -47,16 +50,38 @@ footer{text-align:center;padding:16px;color:var(--muted);font-size:10px;line-hei
 
 <section class="call">
  <h2>15-MINUTE OFFICIAL CALL</h2>
- <div class="label">DECISION DEADLINE: MINUTE 10</div>
+ <div class="label">ONE DECISION PER WINDOW • DEADLINE: MINUTE 10</div>
  <div class="callbig gold" id="officialCall">COLLECTING DATA</div>
  <div class="small" id="callReason">Building price history and checking market feeds.</div>
  <div class="metrics" style="margin-top:12px">
   <div class="metric"><span class="label">CURRENT WINDOW</span><b id="windowTime">—</b></div>
-  <div class="metric"><span class="label">DECISION DEADLINE</span><b id="deadline">—</b></div>
+  <div class="metric"><span class="label">DEADLINE</span><b id="deadline">—</b></div>
   <div class="metric"><span class="label">LEADER</span><b id="leader">—</b></div>
-  <div class="metric"><span class="label">CALL CONFIDENCE</span><b id="callScore">—</b></div>
+  <div class="metric"><span class="label">CONFIDENCE</span><b id="callScore">—</b></div>
  </div>
  <div class="small" id="callStatus">No official decision recorded yet.</div>
+</section>
+
+<section class="panel">
+ <h2>MULTI-TIMEFRAME MARKET DIRECTION</h2>
+ <div class="tfgrid">
+  <div class="tf">
+   <span class="label">5-MINUTE TREND</span>
+   <b id="trend5">WAITING</b>
+   <div class="small" id="trend5detail">Collecting 5-minute data.</div>
+  </div>
+  <div class="tf">
+   <span class="label">15-MINUTE TREND</span>
+   <b id="trend15">WAITING</b>
+   <div class="small" id="trend15detail">Collecting 15-minute data.</div>
+  </div>
+  <div class="tf">
+   <span class="label">1-HOUR TREND</span>
+   <b id="trend60">WAITING</b>
+   <div class="small" id="trend60detail">Collecting 1-hour data.</div>
+  </div>
+ </div>
+ <div class="small" style="margin-top:10px">These are underlying crypto price trends, not Polymarket contract prices. 15m is the decision window; 5m and 1h are confirmation context.</div>
 </section>
 
 <section class="metrics">
@@ -69,7 +94,7 @@ footer{text-align:center;padding:16px;color:var(--muted);font-size:10px;line-hei
 <section class="panel">
  <h2>LIVE COIN MOVEMENT</h2>
  <div id="coins"></div>
- <div class="small">Leadership is selected dynamically from BTC, ETH and SOL. ZEC can never lead.</div>
+ <div class="small">Leadership is selected dynamically from BTC, ETH and SOL. ZEC is permanently follower-only.</div>
 </section>
 
 <section class="panel">
@@ -125,8 +150,8 @@ footer{text-align:center;padding:16px;color:var(--muted);font-size:10px;line-hei
 </section>
 </main>
 <footer>
- EYETRADE V32 • PAPER MODE ONLY • NO REAL ORDERS<br>
- OFFICIAL DECISION BY MINUTE 10 • NO NEW ENTRIES AFTER MINUTE 13<br>
+ EYETRADE V33 • PAPER MODE ONLY • NO REAL ORDERS<br>
+ 5M + 15M + 1H TREND ANALYSIS • OFFICIAL DECISION BY MINUTE 10<br>
  $10 SIMULATED STAKE • +25% TARGET • -10% STOP<br>
  Simulated results are not verified fills or guaranteed returns.
 </footer>
@@ -137,13 +162,27 @@ footer{text-align:center;padding:16px;color:var(--muted);font-size:10px;line-hei
 const CFG={
  coins:["BTC","ETH","SOL","ZEC"],
  leaders:["BTC","ETH","SOL"],
- sampleMs:400,historyMs:180000,priceAge:5000,bookAge:10000,
- minImpulse:.025,minSeparation:.12,minPersistence:2,
- minFollowerMove:.008,minGap:.008,
- repricingMs:12000,minLeaderReprice:.025,minCatchGap:.015,
- maxFollowerRatio:.75,maxSpread:.04,maxSlippage:.015,
- stake:10,target:25,stop:10,
- scanMs:1500,bookMs:3500,marketMs:20000,
+ sampleMs:400,
+ historyMs:3900000,
+ priceAge:10000,
+ bookAge:10000,
+ minImpulse:.025,
+ minSeparation:.12,
+ minPersistence:2,
+ minFollowerMove:.008,
+ minGap:.008,
+ repricingMs:12000,
+ minLeaderReprice:.025,
+ minCatchGap:.015,
+ maxFollowerRatio:.75,
+ maxSpread:.04,
+ maxSlippage:.015,
+ stake:10,
+ target:25,
+ stop:10,
+ scanMs:1500,
+ bookMs:3500,
+ marketMs:20000,
  confirmScans:2
 };
 
@@ -175,17 +214,17 @@ function log(s){
 }
 function esc(x){return String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function save(){
- try{localStorage.setItem("eyetrade_v32",JSON.stringify({calls:S.calls,trades:S.trades,closed:S.closed,logs:S.logs}))}catch(e){}
- try{localStorage.setItem("eyetrade_v32_prices",JSON.stringify(S.prices))}catch(e){}
- try{localStorage.setItem("eyetrade_v32_contracts",JSON.stringify(S.contracts))}catch(e){}
+ try{localStorage.setItem("eyetrade_v33",JSON.stringify({calls:S.calls,trades:S.trades,closed:S.closed,logs:S.logs}))}catch(e){}
+ try{localStorage.setItem("eyetrade_v33_prices",JSON.stringify(S.prices))}catch(e){}
+ try{localStorage.setItem("eyetrade_v33_contracts",JSON.stringify(S.contracts))}catch(e){}
 }
 function load(){
  try{
-  let x=JSON.parse(localStorage.getItem("eyetrade_v32")||"{}");
+  let x=JSON.parse(localStorage.getItem("eyetrade_v33")||"{}");
   S.calls=x.calls||[];S.trades=x.trades||[];S.closed=x.closed||[];S.logs=x.logs||[];
  }catch(e){}
- try{let x=JSON.parse(localStorage.getItem("eyetrade_v32_prices")||"{}");for(let c of CFG.coins)if(Array.isArray(x[c]))S.prices[c]=x[c]}catch(e){}
- try{S.contracts=JSON.parse(localStorage.getItem("eyetrade_v32_contracts")||"{}")}catch(e){}
+ try{let x=JSON.parse(localStorage.getItem("eyetrade_v33_prices")||"{}");for(let c of CFG.coins)if(Array.isArray(x[c]))S.prices[c]=x[c]}catch(e){}
+ try{S.contracts=JSON.parse(localStorage.getItem("eyetrade_v33_contracts")||"{}")}catch(e){}
 }
 function status(id,text,ok){
  $(id).textContent=text;
@@ -203,15 +242,36 @@ function at(c,t){
  for(let i=a.length-1;i>=0;i--)if(a[i].t<=t)return a[i];
  return null;
 }
-function move(c,ms){
- let z=latest(c),b=z?at(c,z.t-ms):null;
- if(!z||!b||z.t-b.t>ms*.7)return null;
- return (z.p/b.p-1)*100;
-}
 function movement(c,ms){
  let z=latest(c),b=z?at(c,z.t-ms):null;
- if(!z||!b||now()-z.t>CFG.priceAge||z.t-ms-b.t>ms*.7)return null;
+ if(!z||!b||now()-z.t>CFG.priceAge||z.t-ms-b.t>ms*.30)return null;
  return (z.p/b.p-1)*100;
+}
+function trendRead(c,ms){
+ let v=movement(c,ms);
+ if(v===null)return {direction:"WAITING",value:null};
+ let direction=v>.015?"UP":v<-.015?"DOWN":"FLAT";
+ return {direction,value:v};
+}
+function timeframeConsensus(){
+ let frames=[300000,900000,3600000];
+ let names=["5m","15m","1h"];
+ let out={};
+ for(let i=0;i<frames.length;i++){
+  let readings=CFG.leaders.map(c=>({coin:c,...trendRead(c,frames[i])}));
+  let valid=readings.filter(x=>x.value!==null);
+  let ups=valid.filter(x=>x.direction==="UP").length;
+  let downs=valid.filter(x=>x.direction==="DOWN").length;
+  let direction="WAITING";
+  if(valid.length>=2){
+   if(ups>=2&&ups>downs)direction="UP";
+   else if(downs>=2&&downs>ups)direction="DOWN";
+   else if(ups===0&&downs===0)direction="FLAT";
+   else direction="MIXED";
+  }
+  out[names[i]]={direction,readings,valid:valid.length,ups,downs};
+ }
+ return out;
 }
 
 /* Coinbase feed */
@@ -235,7 +295,7 @@ function connect(){
  w.onclose=()=>{status("cryptoStatus","COINBASE RECONNECTING",false);setTimeout(()=>{if(!S.ws||S.ws===w)connect()},4000)};
 }
 
-/* Dynamic leader: BTC / ETH / SOL only */
+/* Dynamic short-term leader: BTC / ETH / SOL only */
 function profile(c){
  if(!fresh(c))return null;
  let a=[movement(c,5000),movement(c,15000),movement(c,30000)];
@@ -350,7 +410,7 @@ async function refreshBooks(){
  }finally{S.bookBusy=false}
 }
 
-/* Catch-up candidate is separate from the official direction call */
+/* Catch-up candidate remains independent of official call */
 function candidate(){
  let l=S.leader;if(!l)return null;
  let out=[];
@@ -370,39 +430,87 @@ function candidate(){
   if(fr.change>lr.change*CFG.maxFollowerRatio)continue;
   let cg=lr.change-fr.change;
   if(cg<CFG.minCatchGap)continue;
-  let end=Date.parse(b.market.endDate||b.market.end_date||"");
+  let end=Date.parse(S.markets[c]?.market?.endDate||S.markets[c]?.market?.end_date||"");
   if(finite(end)&&end-now()<120000)continue;
   out.push({leader:l.coin,coin:c,direction:d,gap,cg,book:cb,
-   ask:best(cb,"asks"),bid:best(cb,"bids"),score:Math.round(Math.min(99,50+gap*500+cg*500)),
-   market:b.market});
+   ask:best(cb,"asks"),bid:best(cb,"bids"),
+   score:Math.round(Math.min(99,50+gap*500+cg*500))});
  }
  return out.sort((a,b)=>b.score-a.score)[0]||null;
 }
 
-/* Official decision logic */
+/* Multi-timeframe official call */
 function windowInfo(){
  let start=Math.floor(now()/900000)*900000;
  let elapsed=(now()-start)/60000;
  return {start,elapsed,minute:Math.floor(elapsed),key:String(start)};
 }
 function officialDirection(){
- let a=CFG.leaders.map(profile).filter(Boolean).sort((x,y)=>y.score-x.score);
- if(!a.length)return {call:"NO TRADE",reason:"No eligible leader has enough consistent movement.",score:0,leader:null};
- let top=a[0],second=a[1];
- if(second&&top.direction!==second.direction&&second.score>=top.score*.75)
-  return {call:"NO TRADE",reason:"Eligible leaders disagree; direction is not clear.",score:0,leader:null};
- if(second&&(top.score-second.score)/Math.max(top.score,.0001)<.08)
-  return {call:"NO TRADE",reason:"Leader separation is too small.",score:0,leader:null};
- let aligned=CFG.leaders.map(c=>profile(c)).filter(x=>x&&x.direction===top.direction).length;
- let score=Math.min(99,Math.round(50+Math.abs(top.move)*250+aligned*7));
- if(score<55)return {call:"NO TRADE",reason:"Directional evidence is too weak.",score,leader:top.coin};
- return {call:top.direction,reason:top.coin+" leads with "+fmt(top.move)+" over 30 seconds; "+aligned+" eligible leaders aligned.",score,leader:top.coin};
+ const tf=timeframeConsensus();
+ const t5=tf["5m"],t15=tf["15m"],t1=tf["1h"];
+
+ // The 15m and 1h are the main directional references.
+ // 5m is confirmation, not a mandatory veto.
+ let up=0,down=0;
+ if(t15.direction==="UP")up+=3;
+ if(t15.direction==="DOWN")down+=3;
+ if(t1.direction==="UP")up+=2;
+ if(t1.direction==="DOWN")down+=2;
+ if(t5.direction==="UP")up+=1;
+ if(t5.direction==="DOWN")down+=1;
+
+ let direction=up>down?"UP":down>up?"DOWN":null;
+ let total=up+down;
+ if(!direction){
+  return {call:"NO TRADE",reason:"The 5m, 15m and 1h readings do not establish a directional majority.",score:0,leader:null,tf};
+ }
+
+ let mainSupport=direction==="UP"?up:down;
+ let opposing=direction==="UP"?down:up;
+
+ // Require at least one main timeframe (15m or 1h) to support the call.
+ let mainAligned=(t15.direction===direction||t1.direction===direction);
+ if(!mainAligned){
+  return {call:"NO TRADE",reason:"Only the short-term 5m trend supports a direction; waiting for 15m or 1h agreement.",score:0,leader:null,tf};
+ }
+ if(opposing>=3){
+  return {call:"NO TRADE",reason:"The 15m/1h readings conflict strongly with the proposed direction.",score:0,leader:null,tf};
+ }
+
+ let leaders=CFG.leaders.map(c=>{
+  let a=[movement(c,300000),movement(c,900000),movement(c,3600000)];
+  let valid=a.filter(x=>x!==null);
+  let directional=valid.filter(x=>direction==="UP"?x>0:x<0).length;
+  return {coin:c,valid:valid.length,directional,score:valid.reduce((s,x)=>s+(direction==="UP"?x:-x),0)};
+ }).filter(x=>x.valid>=2&&x.directional>=2)
+ .sort((a,b)=>b.score-a.score);
+
+ let leader=leaders[0]?.coin||null;
+ let confidence=Math.round(50+(mainSupport-opposing)*10+(t5.direction===direction?8:0));
+ confidence=Math.max(50,Math.min(95,confidence));
+
+ return {
+  call:direction,
+  reason:"5m: "+t5.direction+" | 15m: "+t15.direction+" | 1h: "+t1.direction+
+   ". Weighted agreement favors "+direction+".",
+  score:confidence,
+  leader,
+  tf
+ };
 }
 function makeOfficialCall(){
  let w=windowInfo();
- if(S.lastCallWindow===w.key)return;
+ // Calls array is the source of truth, so reloads cannot create duplicates.
+ if(S.calls.some(c=>c.window===w.key))return;
  let result=officialDirection();
- let row={window:w.key,time:now(),call:result.call,reason:result.reason,score:result.score,leader:result.leader,result:"PENDING"};
+ let coin=result.leader||CFG.leaders[0];
+ let price=latest(coin);
+ let row={
+  window:w.key,time:now(),call:result.call,reason:result.reason,
+  score:result.score,leader:result.leader,result:"PENDING",
+  decisionPrice:price?.p??null,decisionCoin:coin,
+  timeframe:result.tf
+ };
  S.calls.unshift(row);S.calls=S.calls.slice(0,300);
  S.lastCallWindow=w.key;
  log("OFFICIAL MINUTE-10 CALL: "+row.call+" | "+row.reason);
@@ -413,16 +521,16 @@ function settleCalls(){
   if(c.result!=="PENDING")continue;
   let end=Number(c.window)+900000;
   if(now()<end+10000)continue;
-  let coin=c.leader||"BTC",a=S.prices[coin];
-  let start=a.find(x=>x.t>=Number(c.window));
+  if(c.call==="NO TRADE"){c.result="NO TRADE";continue}
+  let a=S.prices[c.decisionCoin||c.leader||"BTC"];
   let finish=[...a].reverse().find(x=>x.t<=end);
-  if(!start||!finish)continue;
-  let up=finish.p>start.p,down=finish.p<start.p;
-  c.result=c.call==="NO TRADE"?"NO TRADE":((c.call==="UP"&&up)||(c.call==="DOWN"&&down)?"CORRECT":"WRONG");
+  if(!finish||!finite(c.decisionPrice)){c.result="UNSCORED";continue}
+  let up=finish.p>c.decisionPrice,down=finish.p<c.decisionPrice;
+  c.result=((c.call==="UP"&&up)||(c.call==="DOWN"&&down)?"CORRECT":"WRONG");
  }
 }
 
-/* Paper entry uses ask depth; no fake midpoint fills */
+/* Paper execution */
 function buyFill(b,budget){
  let left=budget,shares=0,cost=0;
  for(let x of levels(b,"asks")){
@@ -444,7 +552,7 @@ function sellFill(b,shares){
 function enter(s){
  let w=windowInfo();
  if(w.elapsed>=13)return;
- if(S.trades.filter(t=>t.status==="OPEN").length>=3)return;
+ if(S.trades.filter(t=>t.status==="OPEN"||t.status==="EXIT PENDING").length>=3)return;
  if(S.trades.concat(S.closed).some(t=>t.window===w.key&&t.coin===s.coin))return;
  let b=s.book;if(!validBook(b))return;
  let f=buyFill(b,CFG.stake);if(!f)return;
@@ -467,23 +575,28 @@ function enter(s){
  save();
 }
 async function updateTrades(){
- for(let t of S.trades.filter(x=>x.status==="OPEN")){
+ for(let t of S.trades.filter(x=>x.status==="OPEN"||x.status==="EXIT PENDING")){
   try{
    let b=await book(t.token),bid=best(b,"bids");
    if(!finite(bid))continue;
    t.current=bid;
    let ret=(bid-t.entry)/t.entry*100;
    t.peak=Math.max(t.peak,ret);
-   let reason=null;
-   if(ret>=CFG.target)reason="TARGET";
-   else if(ret<=-CFG.stop)reason="STOP";
-   else if(t.peak>=10&&ret<=t.peak-8)reason="TRAILING STOP";
-   else if(Date.parse(t.endDate)-now()<90000)reason="PRE-EXPIRY";
+   let reason=t.pendingReason||null;
+   if(!reason){
+    if(ret>=CFG.target)reason="TARGET";
+    else if(ret<=-CFG.stop)reason="STOP";
+    else if(t.peak>=10&&ret<=t.peak-8)reason="TRAILING STOP";
+    else if(Date.parse(t.endDate)-now()<90000)reason="PRE-EXPIRY";
+   }
    if(reason){
     let f=sellFill(b,t.shares);
     if(!f){t.status="EXIT PENDING";t.pendingReason=reason;continue}
+    let top=best(b,"bids");
+    let exitSlip=(top-f.vwap)/top;
+    if(exitSlip>CFG.maxSlippage){t.status="EXIT PENDING";t.pendingReason=reason;continue}
     t.exit=f.vwap;t.pnl=f.proceeds-t.stake;t.status="CLOSED";
-    t.closed=now();t.reason=reason;
+    t.closed=now();t.reason=reason;delete t.pendingReason;
     S.closed.unshift(t);log(t.coin+" trade closed: "+reason+" "+money(t.pnl));
    }
   }catch(e){}
@@ -494,9 +607,19 @@ async function updateTrades(){
 /* Rendering */
 function renderCoins(){
  $("coins").innerHTML=CFG.coins.map(c=>{
-  let p=latest(c),m=move(c,15000);
+  let p=latest(c),m=movement(c,900000);
   return `<div class="coinrow"><div><b>${c}</b><div class="small">${CFG.leaders.includes(c)?"LEADER ELIGIBLE":"FOLLOWER ONLY"} · ${fresh(c)?"LIVE":"STALE"}</div></div><div class="price">${p?p.p.toLocaleString():"WAITING"}<div class="${m>0?"green":m<0?"red":""}">${m===null?"—":fmt(m)}</div></div></div>`;
  }).join("");
+}
+function renderTimeframes(){
+ let tf=timeframeConsensus();
+ const rows=[["5m", "trend5","trend5detail"],["15m","trend15","trend15detail"],["1h","trend60","trend60detail"]];
+ for(let [key,id,detail] of rows){
+  let x=tf[key];
+  $(id).textContent=x.direction;
+  $(id).className=x.direction==="UP"?"green":x.direction==="DOWN"?"red":"";
+  $(detail).textContent=x.readings.map(r=>r.coin+": "+(r.value===null?"WAITING":fmt(r.value,3))).join(" · ");
+ }
 }
 function renderCalls(){
  $("callHistory").innerHTML=S.calls.slice(0,50).map(c=>
@@ -532,7 +655,7 @@ function renderOfficial(){
  }else{
   $("officialCall").textContent=w.elapsed>=10?"DECISION PENDING":"BUILDING EVIDENCE";
   $("officialCall").className="callbig gold";
-  $("callReason").textContent=w.elapsed>=10?"Decision engine is recording the required minute-10 result.":"Minute-10 decision in "+remaining.toFixed(1)+" minutes.";
+  $("callReason").textContent=w.elapsed>=10?"Recording the minute-10 decision.":"Minute-10 decision in "+remaining.toFixed(1)+" minutes.";
   $("callScore").textContent="—";$("leader").textContent=S.leader?.coin||"—";
   $("callStatus").textContent="No decision recorded for this window yet.";
  }
@@ -547,14 +670,14 @@ function render(){
  $("setupReason").textContent=s?"Catch-up candidate found.":"No fully qualified catch-up candidate right now.";
  $("signal").textContent=s?"CATCH-UP: "+s.direction:"NO TRADE SETUP";
  $("signal").className="big "+(s?(s.direction==="UP"?"green":"red"):"gold");
- $("signalReason").textContent=s?"Paper entry still requires sufficient ask depth and acceptable risk/reward.":"An official directional call can still be made without a trade setup.";
+ $("signalReason").textContent=s?"Paper entry still requires sufficient ask depth and acceptable risk/reward.":"A directional official call does not automatically qualify as a trade.";
  $("contract").textContent=s?s.coin+" "+s.direction:"—";
  $("ask").textContent=s?s.ask.toFixed(4):"—";
  $("spread").textContent=s?((s.ask-s.bid)*100).toFixed(2)+"¢":"—";
  $("entry").textContent=S.trades.some(t=>t.window===w.key&&t.status!=="CLOSED")?"RECORDED":"—";
  $("tradeStatus").textContent=S.trades.some(t=>t.window===w.key)?"TRADE RECORDED":"NO ENTRY";
- renderOfficial();renderCoins();renderCalls();renderTrades();
- status("mainStatus",S.lastData&&now()-S.lastData<5000?"LIVE SCANNING":"WAITING FOR LIVE DATA",!!S.lastData&&now()-S.lastData<5000);
+ renderOfficial();renderTimeframes();renderCoins();renderCalls();renderTrades();
+ status("mainStatus",S.lastData&&now()-S.lastData<10000?"LIVE SCANNING":"WAITING FOR LIVE DATA",!!S.lastData&&now()-S.lastData<10000);
 }
 async function scan(){
  if(S.scanBusy)return;S.scanBusy=true;
@@ -585,9 +708,13 @@ window.addEventListener("online",()=>{connect();discover()});
 window.addEventListener("beforeunload",save);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){connect();discover();refreshBooks();scan()}});
 async function start(){
- load();log("EyeTrade V32 started. Paper mode only.");
- log("Minute 10 official decision enabled: UP, DOWN or NO TRADE.");
- log("Official direction calls do not require a contract entry.");
+ load();
+ // Prevent duplicate calls after reloading within an active 15m window.
+ let current=String(Math.floor(now()/900000)*900000);
+ if(S.calls.some(c=>c.window===current))S.lastCallWindow=current;
+ log("EyeTrade V33 started. Paper mode only.");
+ log("5m, 15m and 1h underlying trends enabled.");
+ log("Official call uses timeframe agreement; trade entry still requires catch-up conditions.");
  log("ZEC is follower-only. BTC, ETH and SOL compete for leadership.");
  connect();await discover();await scan();
  setInterval(scan,CFG.scanMs);
