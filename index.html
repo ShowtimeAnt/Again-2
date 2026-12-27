@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EyeTrade V54 — Dynamic Lag Intelligence</title>
+<title>EyeTrade V55 — Dynamic Lag & Exit Intelligence</title>
 <style>
 :root{
 --bg:#080c14;--panel:#111a29;--panel2:#182438;
@@ -62,7 +62,7 @@ summary{cursor:pointer;color:var(--blue)}
 
 <header>
 <div class="brand">EYE<span>TRADE</span>
-<small style="font-size:10px;color:var(--purple)">V54 DYNAMIC LAG INTELLIGENCE</small>
+<small style="font-size:10px;color:var(--purple)">V55 DYNAMIC LAG + EXIT INTELLIGENCE</small>
 </div>
 <div class="small">INDEPENDENT 5M / 15M / 1H ENGINES · DYNAMIC BTC / ETH / SOL LEADERS · ZEC FOLLOWER ONLY · PAPER MODE</div>
 </header>
@@ -106,7 +106,7 @@ summary{cursor:pointer;color:var(--blue)}
 
 <section class="panel">
 <h2>TIMEFRAME TREND MATRIX</h2>
-<div class="small">Completed candles only. Historical 1-minute Coinbase candles are loaded at startup when the public endpoint is available. Missing history is shown as BUILDING, never treated as a bearish signal.</div>
+<div class="small">Completed candles only. Historical 1-minute Coinbase candles are loaded at startup when available.</div>
 <div class="scroll">
 <table>
 <thead><tr><th>COIN</th><th>1M</th><th>5M</th><th>15M</th><th>1H</th><th>HISTORY</th></tr></thead>
@@ -117,7 +117,7 @@ summary{cursor:pointer;color:var(--blue)}
 
 <section class="panel">
 <h2>DYNAMIC LEADER RADAR</h2>
-<div class="small">Each engine selects its own leader using its own time horizons. ZEC cannot become a leader.</div>
+<div class="small">Each engine selects its own leader. ZEC cannot become a leader.</div>
 <div id="leaderRadar"></div>
 <div class="scroll">
 <table>
@@ -129,7 +129,6 @@ summary{cursor:pointer;color:var(--blue)}
 
 <section class="panel">
 <h2>RELATIVE LAG RADAR — UNDERLYING COINS</h2>
-<div class="small">This radar works independently of Polymarket contract availability.</div>
 <div class="scroll">
 <table>
 <thead><tr><th>ENGINE</th><th>LEADER</th><th>FOLLOWER</th><th>DIR</th><th>GAP</th><th>BEST WINDOW</th><th>VALID</th><th>CATCH-UP</th><th>STATUS</th></tr></thead>
@@ -157,7 +156,7 @@ summary{cursor:pointer;color:var(--blue)}
 <h2>OPEN PAPER TRADES</h2>
 <div class="scroll">
 <table>
-<thead><tr><th>TF</th><th>COIN</th><th>DIR</th><th>ENTRY</th><th>BID</th><th>TARGET</th><th>STOP</th><th>PEAK</th><th>P/L</th><th>STATUS</th></tr></thead>
+<thead><tr><th>TF</th><th>COIN</th><th>DIR</th><th>ENTRY</th><th>BID</th><th>TARGET</th><th>SOFT STOP</th><th>PEAK</th><th>P/L</th><th>STATUS</th></tr></thead>
 <tbody id="open"></tbody>
 </table>
 </div>
@@ -196,7 +195,7 @@ summary{cursor:pointer;color:var(--blue)}
 <div class="alert-details" style="margin-top:13px">
 <div class="alert-cell"><span class="small">ENTRY</span><b id="alertEntry">—</b></div>
 <div class="alert-cell"><span class="small">TARGET</span><b id="alertTarget">—</b></div>
-<div class="alert-cell"><span class="small">STOP</span><b id="alertStop">—</b></div>
+<div class="alert-cell"><span class="small">SOFT STOP</span><b id="alertStop">—</b></div>
 <div class="alert-cell"><span class="small">STAKE</span><b id="alertStake">—</b></div>
 <div class="alert-cell"><span class="small">SHARES</span><b id="alertShares">—</b></div>
 <div class="alert-cell"><span class="small">CONFIRM TIME</span><b id="alertTime">—</b></div>
@@ -228,17 +227,9 @@ summary{cursor:pointer;color:var(--blue)}
 "use strict";
 
 /* =========================================================
-   EYETRADE V54 — DYNAMIC LAG INTELLIGENCE
-   PAPER TRADING ONLY
-
-   Core changes:
-   1. Separate leader and lag calculations per engine.
-   2. True rolling 60-minute comparison for the 1H engine.
-   3. Historical 1m candle bootstrap when Coinbase allows it.
-   4. Underlying setup detection does not depend on order books.
-   5. Trend history is advisory during warmup, not an automatic veto.
-   6. Contract execution has its own separate status.
-   7. Explicit chase limit, stable signal locks and audit reasons.
+   EYETRADE V55
+   Dynamic lag detection + underlying-aware exit management.
+   PAPER TRADING ONLY.
    ========================================================= */
 
 const CFG={
@@ -254,6 +245,7 @@ const CFG={
    confirmations:3,
    spacing:900,
    persistence:2500,
+   earlyAt:2,
    entryEnd:4
   },
   "15m":{
@@ -262,8 +254,9 @@ const CFG={
    impulses:[.010,.018,.025,.035],
    minGap:.014,
    confirmations:3,
-   spacing:1200,
-   persistence:4500,
+   spacing:500,
+   persistence:1200,
+   earlyAt:2,
    entryEnd:13
   },
   "1h":{
@@ -274,6 +267,7 @@ const CFG={
    confirmations:3,
    spacing:1800,
    persistence:8000,
+   earlyAt:2,
    entryEnd:55
   }
  },
@@ -294,8 +288,15 @@ const CFG={
  stake:10,
  stakeLimit:10,
  target:25,
- stop:10,
- trailActivation:15,
+
+ // Exit model:
+ softStop:10,
+ hardStop:20,
+ stopChecks:2,
+ stopCheckSpacing:1200,
+ stopDataGrace:12000,
+
+ trailActivation:20,
  trailGiveback:10,
 
  priceAge:12000,
@@ -303,15 +304,15 @@ const CFG={
  lockGraceMs:12000,
 
  scanMs:400,
- bookMs:3000,
+ bookMs:1800,
  marketMs:20000,
- tradeMs:2500,
+ tradeMs:1800,
 
  maxOpen:2,
  maxTradeAge:3600000,
  historyMs:9*60*60*1000,
 
- storageKey:"eyetrade_v54_audit"
+ storageKey:"eyetrade_v55_audit"
 };
 
 const $=id=>document.getElementById(id);
@@ -358,6 +359,7 @@ for(const [id,cfg] of Object.entries(CFG.engines)){
   id,...cfg,
   window:null,
   leader:null,
+  leaderTrack:null,
   profiles:[],
   candidate:null,
   lock:null,
@@ -367,7 +369,7 @@ for(const [id,cfg] of Object.entries(CFG.engines)){
  };
 }
 
-/* ----------------------- HELPERS ----------------------- */
+/* ---------------- HELPERS ---------------- */
 
 function esc(x){
  return String(x??"").replace(/[&<>"']/g,c=>({
@@ -388,7 +390,6 @@ function setStatus(id,message,good){
 }
 
 function latest(c){return S.prices[c].at(-1)||null}
-
 function fresh(c){
  const p=latest(c);
  return !!p&&now()-p.t<=CFG.priceAge;
@@ -425,7 +426,7 @@ function recordConfirmed(key,elapsed){
  }
 }
 
-/* ----------------------- PRICE HISTORY ----------------------- */
+/* ---------------- PRICE HISTORY ---------------- */
 
 function addPrice(c,p,t=now(),historical=false){
  if(!finite(p)||p<=0||!S.prices[c])return;
@@ -436,7 +437,6 @@ function addPrice(c,p,t=now(),historical=false){
  a.push({t,p,historical});
  a.sort((x,y)=>x.t-y.t);
 
- // Deduplicate timestamps.
  const unique=[];
  for(const x of a){
   if(unique.length&&unique[unique.length-1].t===x.t){
@@ -453,16 +453,12 @@ async function loadHistorical(c){
  try{
   const url="https://api.exchange.coinbase.com/products/"+
    c+"-USD/candles?granularity=60";
-
   const response=await fetch(url,{cache:"no-store"});
   if(!response.ok)throw Error("HTTP "+response.status);
-
   const rows=await response.json();
-
   if(!Array.isArray(rows))throw Error("Unexpected candle response");
 
   for(const row of rows){
-   // Coinbase candle: [time, low, high, open, close, volume]
    const t=Number(row[0])*1000+59999;
    const p=Number(row[4]);
    if(finite(t)&&finite(p))addPrice(c,p,t,true);
@@ -481,7 +477,7 @@ async function loadAllHistory(){
  log("Historical bootstrap finished.");
 }
 
-/* ----------------------- COINBASE WEBSOCKET ----------------------- */
+/* ---------------- COINBASE ---------------- */
 
 function connect(){
  try{S.ws?.close()}catch{}
@@ -502,7 +498,6 @@ function connect(){
  w.onmessage=event=>{
   try{
    const m=JSON.parse(event.data);
-
    if(m.type==="ticker"&&m.product_id){
     const c=m.product_id.split("-")[0];
     const p=Number(m.price);
@@ -511,7 +506,6 @@ function connect(){
      addPrice(c,p,finite(t)?t:now());
     }
    }
-
    if(m.type==="error")log("Coinbase: "+m.message);
   }catch{}
  };
@@ -526,12 +520,11 @@ function connect(){
  };
 }
 
-/* ----------------------- SYNCHRONIZED RETURNS ----------------------- */
+/* ---------------- SYNCHRONIZED RETURNS ---------------- */
 
 function sampleAt(c,target){
  const a=S.prices[c];
  let lo=0,hi=a.length-1,result=null;
-
  while(lo<=hi){
   const mid=(lo+hi)>>1;
   if(a[mid].t<=target){result=a[mid];lo=mid+1}
@@ -545,9 +538,7 @@ function moveAt(c,ms,end){
  const base=sampleAt(c,end-ms);
  if(!last||!base||!base.p)return null;
 
- // Historical 1m candles need a wider sampling tolerance.
  const tolerance=ms>=60000?70000:Math.max(1300,ms*.55);
-
  if(end-last.t>tolerance)return null;
  if(end-ms-base.t>tolerance)return null;
  if(last.t-base.t<ms*.45)return null;
@@ -558,27 +549,22 @@ function moveAt(c,ms,end){
 function synchronizedPair(a,b,ms){
  const pa=latest(a),pb=latest(b);
  if(!pa||!pb||!fresh(a)||!fresh(b))return null;
-
  const end=Math.min(pa.t,pb.t);
  const av=moveAt(a,ms,end);
  const bv=moveAt(b,ms,end);
  if(av===null||bv===null)return null;
-
  return{leader:av,follower:bv,endpoint:end};
 }
 
-/* ----------------------- CANDLE / EMA TRENDS ----------------------- */
+/* ---------------- TREND MATRIX ---------------- */
 
 function candleCloses(c,interval){
  const buckets=new Map();
-
  for(const p of S.prices[c]){
   const bucket=Math.floor(p.t/interval)*interval;
   buckets.set(bucket,p.p);
  }
-
- return [...buckets.entries()]
-  .sort((a,b)=>a[0]-b[0])
+ return [...buckets.entries()].sort((a,b)=>a[0]-b[0])
   .map(x=>({t:x[0],close:x[1]}));
 }
 
@@ -586,98 +572,71 @@ function ema(values,period){
  if(values.length<period)return null;
  const k=2/(period+1);
  let value=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
- for(let i=period;i<values.length;i++)value=values[i]*k+value*(1-k);
+ for(let i=period;i<values.length;i++)
+  value=values[i]*k+value*(1-k);
  return value;
 }
 
 function trendRead(c,interval){
  const bars=candleCloses(c,interval);
- if(bars.length<CFG.emaSlow+3){
+ if(bars.length<CFG.emaSlow+3)
   return{ready:false,direction:"BUILDING",bars:Math.max(0,bars.length-1)};
- }
 
- // The final bucket is still forming and is excluded.
  const closes=bars.slice(0,-1).map(x=>x.close);
- if(closes.length<CFG.emaSlow+1){
+ if(closes.length<CFG.emaSlow+1)
   return{ready:false,direction:"BUILDING",bars:closes.length};
- }
 
  const fast=ema(closes,CFG.emaFast);
  const slow=ema(closes,CFG.emaSlow);
  const prior=ema(closes.slice(0,-1),CFG.emaFast);
 
- if(!finite(fast)||!finite(slow)||!finite(prior)){
+ if(!finite(fast)||!finite(slow)||!finite(prior))
   return{ready:false,direction:"BUILDING",bars:closes.length};
- }
 
  const slope=(fast/prior-1)*100;
  const separation=(fast/slow-1)*100;
  let direction="FLAT";
-
  if(fast>slow&&slope>0)direction="UP";
  if(fast<slow&&slope<0)direction="DOWN";
 
  return{ready:true,direction,bars:closes.length,fast,slow,slope,separation};
 }
 
-const TF={
- "1m":60000,
- "5m":300000,
- "15m":900000,
- "1h":3600000
-};
-
+const TF={"1m":60000,"5m":300000,"15m":900000,"1h":3600000};
 function timeframeTrend(c,tf){return trendRead(c,TF[tf])}
 
 function trendGate(e,c,direction){
- // Trend is contextual. Missing historical candles do not block
- // a real relative-lag setup.
  const required=e.id==="5m"?["1m"]:
   e.id==="15m"?["1m","5m"]:["15m","1h"];
 
- const results=[];
- const warnings=[];
-
+ const results=[],warnings=[];
  for(const tf of required){
   const t=timeframeTrend(c,tf);
   results.push({tf,...t});
-
-  if(!t.ready){
-   warnings.push(tf+" history building");
-   continue;
-  }
-
-  // Only a meaningful opposing separation blocks.
+  if(!t.ready){warnings.push(tf+" history building");continue}
   if(t.direction!=="FLAT"&&t.direction!==direction&&
      Math.abs(t.separation||0)>.035){
-   return{
-    pass:false,
-    reason:tf+" trend strongly opposes "+direction,
-    results,warnings
-   };
+   return{pass:false,reason:tf+" trend strongly opposes "+direction,
+    results,warnings};
   }
  }
-
  return{
   pass:true,
-  reason:warnings.length?
-   "Trend context incomplete; setup remains eligible":
+  reason:warnings.length?"Trend context incomplete; setup remains eligible":
    "Trend context acceptable",
   results,warnings
  };
 }
 
-/* ----------------------- ENGINE-SPECIFIC LEADERS ----------------------- */
+/* ---------------- DYNAMIC LEADER ---------------- */
 
 function leaderProfile(c,e){
  if(!CFG.leaders.includes(c)||!fresh(c))return null;
-
  const p=latest(c);
  if(!p)return null;
 
  const values=e.windows.map(ms=>moveAt(c,ms,p.t));
  const valid=values.map((v,i)=>({v,i})).filter(x=>x.v!==null);
-
  if(valid.length<2)return null;
 
  const pos=valid.filter(x=>x.v>0).length;
@@ -685,11 +644,9 @@ function leaderProfile(c,e){
  if(pos!==valid.length&&neg!==valid.length)return null;
 
  const sign=pos===valid.length?1:-1;
-
  const aligned=valid.filter(x=>
   Math.sign(x.v)===sign&&Math.abs(x.v)>=e.impulses[x.i]
  );
-
  if(aligned.length<2)return null;
 
  const weights=[1.5,1.3,1.1,1];
@@ -697,12 +654,9 @@ function leaderProfile(c,e){
  const score=aligned.reduce((s,x)=>s+Math.abs(x.v)*weights[x.i],0)/total;
 
  return{
-  coin:c,
-  direction:sign>0?"UP":"DOWN",
-  sign,values,score,
+  coin:c,direction:sign>0?"UP":"DOWN",sign,values,score,
   strongest:Math.max(...aligned.map(x=>Math.abs(x.v))),
-  validWindows:aligned.length,
-  priceTime:p.t
+  validWindows:aligned.length,priceTime:p.t
  };
 }
 
@@ -716,8 +670,6 @@ function findLeader(e){
  }
 
  const best=profiles[0],second=profiles[1];
-
- // Avoid pretending a tiny score difference is a clear leader.
  if(second&&best.score-second.score<Math.max(.001,second.score*.06)){
   e.leaderTrack=null;
   return{leader:null,profiles,reason:"Leader scores too close; waiting for separation"};
@@ -734,41 +686,30 @@ function findLeader(e){
   e.leaderTrack.lastConfirm=now();
  }
 
- if(e.leaderTrack.count<2){
+ if(e.leaderTrack.count<2)
   return{leader:null,profiles,reason:"Leader stability "+e.leaderTrack.count+"/2"};
- }
 
  return{leader:best,profiles,reason:"Independent "+e.id+" leader confirmed"};
 }
 
-/* ----------------------- RELATIVE LAG DETECTION ----------------------- */
+/* ---------------- RELATIVE LAG ---------------- */
 
 function lagRead(leader,c,e){
- if(c===leader.coin)return null;
- if(!fresh(c))return null;
+ if(c===leader.coin||!fresh(c))return null;
 
  const lm=[],fm=[],gaps=[],valid=[];
-
  for(let i=0;i<e.windows.length;i++){
   const ms=e.windows[i];
   const pair=synchronizedPair(leader.coin,c,ms);
 
-  if(!pair){
-   lm.push(null);fm.push(null);gaps.push(null);
-   continue;
-  }
-
+  if(!pair){lm.push(null);fm.push(null);gaps.push(null);continue}
   lm.push(pair.leader);
   fm.push(pair.follower);
 
-  if(pair.leader*leader.sign<=0){
-   gaps.push(null);
-   continue;
-  }
+  if(pair.leader*leader.sign<=0){gaps.push(null);continue}
 
   const gap=(pair.leader-pair.follower)*leader.sign;
   gaps.push(gap);
-
   const threshold=e.minGap*[.55,.75,1,1.20][i];
 
   if(gap>=threshold&&pair.follower*leader.sign>=-CFG.opposition){
@@ -780,26 +721,20 @@ function lagRead(leader,c,e){
  }
 
  if(!valid.length)return null;
-
  valid.sort((a,b)=>b.gap/b.threshold-a.gap/a.threshold);
  const primary=valid[0];
-
  const score=valid.reduce((s,x)=>s+x.gap/x.threshold,0)/valid.length;
  const leaderAbs=Math.abs(primary.leaderMove);
  const followerSigned=primary.followerMove*leader.sign;
  const catchup=leaderAbs?Math.max(0,followerSigned)/leaderAbs:0;
-
  if(catchup>CFG.maxFollowerCatchup)return null;
 
  return{
   coin:c,leader:leader.coin,direction:leader.direction,
   gap:primary.gap,gaps,lm,fm,
   leaderMoves:lm,followerMoves:fm,
-  primaryWindow:primary.ms,
-  validWindows:valid.length,
-  score,catchup,
-  priceTime:primary.endpoint,
-  detectedAt:now()
+  primaryWindow:primary.ms,validWindows:valid.length,
+  score,catchup,priceTime:primary.endpoint,detectedAt:now()
  };
 }
 
@@ -810,38 +745,32 @@ function rankCandidates(leader,e){
   .sort((a,b)=>b.score-a.score);
 }
 
-/* ----------------------- SHORT REVERSAL CHECK ----------------------- */
-
 function momentumGate(leader,coin,direction,e){
  const sign=direction==="UP"?1:-1;
-
- // For longer engines, short-term momentum is a warning rather
- // than a hard veto unless a strong reversal is actually visible.
  const a=move(leader.coin,5000);
  const b=move(coin,5000);
 
- if(a===null||b===null){
+ if(a===null||b===null)
   return{pass:true,reason:"Short-term data unavailable; no veto"};
- }
 
- if(a*sign<-.025){
+ if(a*sign<-.025)
   return{pass:false,reason:"Leader has a strong 5s reversal"};
- }
 
- if(b*sign<-.035){
+ if(b*sign<-.035)
   return{pass:false,reason:"Follower has a strong 5s reversal"};
- }
 
- if(e.id==="5m"&&a*sign<-.008){
+ if(e.id==="5m"&&a*sign<-.008)
   return{pass:false,reason:"Short-term leader momentum reversed"};
- }
 
  return{pass:true,reason:"No strong short-term reversal"};
 }
 
-function move(c,ms){const p=latest(c);return p?moveAt(c,ms,p.t):null}
+function move(c,ms){
+ const p=latest(c);
+ return p?moveAt(c,ms,p.t):null;
+}
 
-/* ----------------------- POLYMARKET MARKET DISCOVERY ----------------------- */
+/* ---------------- POLYMARKET DISCOVERY ---------------- */
 
 function arr(x){
  if(Array.isArray(x))return x;
@@ -853,7 +782,6 @@ function arr(x){
 
 function parseMarket(data){
  const roots=Array.isArray(data)?data:[data];
-
  for(const root of roots){
   if(!root)continue;
   const list=[
@@ -861,15 +789,12 @@ function parseMarket(data){
    ...(root.events||[]).flatMap(x=>x.markets||[x]),
    root
   ];
-
   for(const m of list){
    const outcomes=arr(m.outcomes).map(x=>String(x).toLowerCase());
    const ids=arr(m.clobTokenIds);
    const up=outcomes.indexOf("up"),down=outcomes.indexOf("down");
-
    if(up<0||down<0||!ids[up]||!ids[down])continue;
    if(m.closed===true||m.active===false)continue;
-
    return{market:m,up:String(ids[up]),down:String(ids[down])};
   }
  }
@@ -913,19 +838,20 @@ async function discoverOne(c,id,cycle){
 async function discover(){
  if(S.discoveryBusy)return;
  S.discoveryBusy=true;
-
  try{
   const jobs=[];
-
   for(const id of Object.keys(S.engines)){
    const e=S.engines[id];
    const cycle=Math.floor(now()/e.ms)*e.ms/1000;
 
    for(const c of CFG.coins){
+    // ZEC stays in underlying analysis, but no ZEC 1H
+    // Polymarket contract discovery is attempted.
+    if(id==="1h"&&c==="ZEC")continue;
+
     jobs.push((async()=>{
      const result=await discoverOne(c,id,cycle);
      if(!result)return;
-
      const key=id+"|"+c;
      const old=S.markets[key];
 
@@ -935,21 +861,19 @@ async function discover(){
       if(S.engines[id].lock?.coin===c)S.engines[id].lock=null;
       log(id+" "+c+" contract rolled to new market.");
      }
-
      S.markets[key]=result;
     })());
    }
   }
-
   await Promise.all(jobs);
   const count=Object.values(S.markets).filter(m=>m.end>now()).length;
-  setStatus("markets","MARKETS "+count+"/12",count>0);
+  setStatus("markets","MARKETS "+count,count>0);
  }finally{
   S.discoveryBusy=false;
  }
 }
 
-/* ----------------------- ORDER BOOKS ----------------------- */
+/* ---------------- ORDER BOOKS ---------------- */
 
 async function getBook(token){
  return fetchJSON("https://clob.polymarket.com/book?token_id="+encodeURIComponent(token));
@@ -967,7 +891,6 @@ function best(book,side){return levels(book,side)[0]?.p??null}
 function bookMetrics(book){
  const ask=best(book,"asks"),bid=best(book,"bids");
  if(!finite(ask)||!finite(bid)||ask<=bid)return null;
-
  const mid=(ask+bid)/2;
  return{
   ask,bid,mid,spread:ask-bid,
@@ -987,7 +910,6 @@ function validBook(book){
 
 function buyFill(book,budget){
  let left=budget,shares=0,cost=0;
-
  for(const x of levels(book,"asks")){
   const spend=Math.min(left,x.p*x.s);
   shares+=spend/x.p;
@@ -995,21 +917,18 @@ function buyFill(book,budget){
   left-=spend;
   if(left<.000001)break;
  }
-
  if(left>.01||!shares)return null;
  return{shares,cost,vwap:cost/shares};
 }
 
 function sellFill(book,shares){
  let left=shares,proceeds=0;
-
  for(const x of levels(book,"bids")){
   const qty=Math.min(left,x.s);
   proceeds+=qty*x.p;
   left-=qty;
   if(left<.000001)break;
  }
-
  if(left>.000001)return null;
  return{proceeds,vwap:proceeds/shares};
 }
@@ -1017,13 +936,10 @@ function sellFill(book,shares){
 async function refreshBooks(){
  if(S.bookBusy)return;
  S.bookBusy=true;
-
  try{
   const jobs=[];
-
   for(const id of Object.keys(S.engines)){
    const e=S.engines[id];
-
    for(const c of CFG.coins){
     const key=id+"|"+c;
     const m=S.markets[key];
@@ -1035,7 +951,6 @@ async function refreshBooks(){
     for(const direction of dirs){
      const token=direction==="UP"?m.up:m.down;
      const identity=m.identity;
-
      jobs.push((async()=>{
       try{
        const book=await getBook(token);
@@ -1046,7 +961,6 @@ async function refreshBooks(){
     }
    }
   }
-
   await Promise.all(jobs);
   const count=Object.values(S.books).filter(x=>now()-x.time<CFG.bookAge).length;
   setStatus("books","BOOKS "+count,count>0);
@@ -1055,7 +969,7 @@ async function refreshBooks(){
  }
 }
 
-/* ----------------------- CONTRACT EXECUTION GATE ----------------------- */
+/* ---------------- CONTRACT EXECUTION ---------------- */
 
 function contractCandidate(e,lag){
  const key=e.id+"|"+lag.coin;
@@ -1067,7 +981,6 @@ function contractCandidate(e,lag){
  }
 
  const snap=S.books[key+"|"+lag.direction];
-
  if(!snap||now()-snap.time>CFG.bookAge){
   recordReject(e,"Underlying setup valid; waiting for fresh book",lag.coin);
   return null;
@@ -1079,7 +992,6 @@ function contractCandidate(e,lag){
  }
 
  const metrics=bookMetrics(snap.book);
-
  if(!metrics){
   recordReject(e,"Invalid or crossed contract book",lag.coin);
   return null;
@@ -1122,12 +1034,13 @@ function contractCandidate(e,lag){
   ...lag,market,marketIdentity:market.identity,
   token:snap.token,book:snap.book,bookTime:snap.time,
   entry:fill.vwap,target,
-  stop:fill.vwap*(1-CFG.stop/100),
+  stop:fill.vwap*(1-CFG.softStop/100),
+  hardStop:fill.vwap*(1-CFG.hardStop/100),
   metrics,fill
  };
 }
 
-/* ----------------------- SIGNAL / CONFIRMATION ----------------------- */
+/* ---------------- SIGNAL / CONFIRMATION ---------------- */
 
 function currentWindow(e){
  const start=Math.floor(now()/e.ms)*e.ms;
@@ -1142,10 +1055,7 @@ function sameSignal(a,b){
 function snapshotFor(c){
  const f=latest(c.coin),l=latest(c.leader);
  if(!f||!l)return null;
- return{
-  priceTime:Math.min(f.t,l.t),
-  gap:c.gap
- };
+ return{priceTime:Math.min(f.t,l.t),gap:c.gap};
 }
 
 function snapshotIsNew(old,current){
@@ -1159,16 +1069,56 @@ function confirmationReady(e,lock){
 
 function openTrades(){return S.trades.filter(t=>t.status==="OPEN")}
 function openCount(){return openTrades().length}
-
-function correlatedExposure(c){
- return openTrades().some(t=>t.coin===c.coin);
-}
+function correlatedExposure(c){return openTrades().some(t=>t.coin===c.coin)}
 
 function alreadyTraded(e,w,c){
  return S.trades.some(t=>t.engine===e.id&&t.window===w.key&&t.coin===c);
 }
 
-/* ----------------------- EXPLANATION ----------------------- */
+/* ---------------- EARLY WARNING / SNAPSHOTS ---------------- */
+
+function captureContractStage(e,lock){
+ if(!lock)return;
+ const key=e.id+"|"+lock.coin;
+ const snap=S.books[key+"|"+lock.direction];
+ if(!snap||now()-snap.time>CFG.bookAge)return;
+ if(lock.marketIdentity&&snap.identity!==lock.marketIdentity)return;
+
+ const m=bookMetrics(snap.book);
+ if(!m)return;
+
+ lock.contractSnapshots=lock.contractSnapshots||{};
+ const stage=Math.min(lock.count,3);
+ lock.contractSnapshots[stage]={
+  ask:m.ask,bid:m.bid,spread:m.spread,time:now()
+ };
+}
+
+function earlyWarning(e,lock){
+ if(!lock||lock.count<e.earlyAt||lock.earlyAlertSent)return;
+ lock.earlyAlertSent=true;
+
+ const quote=S.books[e.id+"|"+lock.coin+"|"+lock.direction];
+ const ask=quote&&now()-quote.time<CFG.bookAge?
+  best(quote.book,"asks"):null;
+
+ log("EARLY WARNING "+e.id.toUpperCase()+
+  " | "+lock.leader+" → "+lock.coin+
+  " "+lock.direction+" | "+lock.count+"/3"+
+  " | CONTRACT "+(ask===null?"WAITING":cents(ask)));
+
+ if("Notification" in window&&Notification.permission==="granted"){
+  try{
+   new Notification("EyeTrade V55 — Early Warning",{
+    body:lock.leader+" leading → "+lock.coin+
+     " following | "+e.id+" | "+lock.count+"/3"+
+     " | Contract "+(ask===null?"waiting":cents(ask))
+   });
+  }catch{}
+ }
+}
+
+/* ---------------- EXPLANATION ---------------- */
 
 function buildExplanation(c,e){
  const lines=[
@@ -1194,7 +1144,7 @@ function buildExplanation(c,e){
  return{
   summary:c.leader+" led "+c.direction+
    " while "+c.coin+" underperformed over "+e.id+
-   " horizons. The underlying setup passed relative-lag and persistence checks.",
+   " horizons. Underlying relative-lag and persistence checks passed.",
   lines,
   movement:e.windows.map((ms,i)=>({
    window:ms/1000+"s",
@@ -1206,7 +1156,7 @@ function buildExplanation(c,e){
  };
 }
 
-/* ----------------------- ALERTS ----------------------- */
+/* ---------------- ALERTS ---------------- */
 
 function displayNextAlert(){
  if(S.alertActive)return;
@@ -1217,12 +1167,10 @@ function displayNextAlert(){
 
  const t=S.alertQueue.shift();
  S.alertActive=t;
-
  $("alertTitle").textContent="BUY "+t.direction;
  $("alertTitle").className="alert-title "+(t.direction==="UP"?"green":"red");
  $("alertSubtitle").textContent=t.leader+" leading → "+t.coin+
   " following · "+t.engine.toUpperCase();
-
  $("alertEntry").textContent=cents(t.entry);
  $("alertTarget").textContent=cents(t.target);
  $("alertStop").textContent=cents(t.stop);
@@ -1236,7 +1184,10 @@ function displayNextAlert(){
   t.explanation.movement.map(x=>"<div>"+esc(x.window)+
    " | L "+(x.leader===null?"—":esc(pct(x.leader)))+
    " | F "+(x.follower===null?"—":esc(pct(x.follower)))+
-   " | GAP "+(x.gap===null?"—":esc(pct(x.gap)))+"</div>").join("");
+   " | GAP "+(x.gap===null?"—":esc(pct(x.gap)))+"</div>").join("")+
+  "<br><b>EXIT PLAN</b><div>Soft stop: −10% with underlying invalidation check.</div>"+
+  "<div>Emergency hard stop: −20%.</div>"+
+  "<div>Trailing protection: activates at +20% peak return.</div>";
 
  $("tradeAlert").classList.add("show");
 }
@@ -1270,13 +1221,14 @@ function showExitAlert(t){
  $("exitWhy").innerHTML="<b>WHY EYETRADE EXITED</b><div>"+
   esc(x.explanation)+"</div><div>Peak: "+esc(pct(x.peakReturn))+
   "</div><div>Exit: "+esc(pct(x.returnPct))+"</div>"+
-  "<div>Duration: "+esc(x.durationSeconds.toFixed(1))+"s</div>";
+  "<div>Duration: "+esc(x.durationSeconds.toFixed(1))+"s</div>"+
+  "<div>Underlying health: "+esc(x.underlying||"Not applicable")+"</div>";
  $("exitAlert").classList.add("show");
 }
 
 $("dismissExit").onclick=()=>$("exitAlert").classList.remove("show");
 
-/* ----------------------- PAPER ENTRY ----------------------- */
+/* ---------------- PAPER ENTRY ---------------- */
 
 function enterTrade(e,c,w){
  if(!e.lock||!confirmationReady(e,e.lock))return false;
@@ -1285,17 +1237,14 @@ function enterTrade(e,c,w){
   recordReject(e,"Global maximum open positions",c.coin);
   return false;
  }
-
  if(correlatedExposure(c)){
   recordReject(e,"Follower already has open exposure",c.coin);
   return false;
  }
-
  if(w.minute>=e.entryEnd){
   recordReject(e,"Entry cutoff reached",c.coin);
   return false;
  }
-
  if(alreadyTraded(e,w,c.coin)){
   recordReject(e,"Already traded this coin this window",c.coin);
   return false;
@@ -1303,21 +1252,18 @@ function enterTrade(e,c,w){
 
  const key=e.id+"|"+c.coin;
  const market=S.markets[key];
-
  if(!market||market.identity!==c.marketIdentity||market.end<=now()){
   recordReject(e,"Market changed or expired",c.coin);
   return false;
  }
 
  const snap=S.books[key+"|"+c.direction];
-
  if(!snap||now()-snap.time>CFG.bookAge||snap.identity!==c.marketIdentity){
   recordReject(e,"Entry book stale or changed",c.coin);
   return false;
  }
 
  const metrics=bookMetrics(snap.book);
-
  if(!metrics||!validBook(snap.book)){
   recordReject(e,"Entry contract quality failed",c.coin);
   return false;
@@ -1329,7 +1275,8 @@ function enterTrade(e,c,w){
   return false;
  }
 
- if(fill.vwap>e.lock.lockedEntry*(1+CFG.maxChaseRelative)){
+ if(e.lock.lockedEntry&&
+    fill.vwap>e.lock.lockedEntry*(1+CFG.maxChaseRelative)){
   recordReject(e,"Entry chased too far from original quote",c.coin);
   return false;
  }
@@ -1353,11 +1300,16 @@ function enterTrade(e,c,w){
   leader:c.leader,direction:c.direction,
   token:snap.token,marketIdentity:c.marketIdentity,
   entry:fill.vwap,shares:fill.shares,stake:fill.cost,
-  target,stop:fill.vwap*(1-CFG.stop/100),
+  target,
+  stop:fill.vwap*(1-CFG.softStop/100),
+  hardStop:fill.vwap*(1-CFG.hardStop/100),
   current:metrics.bid,peak:0,
   opened:now(),status:"OPEN",
   reason:null,exit:null,pnl:null,
   confirmTime:e.lock.confirmTime||0,
+  stopBreachCount:0,
+  lastStopCheck:0,
+  underlyingStatus:"NOT CHECKED",
   explanation
  };
 
@@ -1373,7 +1325,7 @@ function enterTrade(e,c,w){
  return true;
 }
 
-/* ----------------------- ENGINE RUNNER ----------------------- */
+/* ---------------- ENGINE RUNNER ---------------- */
 
 function runEngine(e,leaderResult){
  const w=currentWindow(e);
@@ -1398,8 +1350,21 @@ function runEngine(e,leaderResult){
  }
 
  const candidates=rankCandidates(leader,e);
- let selected=null;
 
+ // Keep an existing valid pair stable through small ranking changes.
+ if(e.lock){
+  const held=candidates.find(x=>
+   x.coin===e.lock.coin&&x.leader===e.lock.leader&&
+   x.direction===e.lock.direction
+  );
+  if(held){
+   candidates.sort((a,b)=>
+    a===held?-1:b===held?1:b.score-a.score
+   );
+  }
+ }
+
+ let selected=null;
  for(const lag of candidates){
   const signalKey=e.id+"|"+w.key+"|"+lag.leader+"|"+lag.coin+"|"+lag.direction;
   recordSignal(signalKey);
@@ -1417,10 +1382,8 @@ function runEngine(e,leaderResult){
   }
 
   selected={
-   ...lag,
-   trendResults:trend.results,
-   trendReason:trend.reason,
-   momentumReason:momentum.reason
+   ...lag,trendResults:trend.results,
+   trendReason:trend.reason,momentumReason:momentum.reason
   };
   break;
  }
@@ -1429,19 +1392,14 @@ function runEngine(e,leaderResult){
   e.candidate=candidates[0]||null;
   if(e.lock&&now()-e.lock.lastSeen>CFG.lockGraceMs)e.lock=null;
   e.lastReject=candidates.length?
-   "Candidates blocked by reversal protection":
-   "No qualifying relative lag";
+   "Candidates blocked by reversal protection":"No qualifying relative lag";
   return;
  }
 
  const qualifiedKey=e.id+"|"+w.key+"|"+selected.leader+
   "|"+selected.coin+"|"+selected.direction;
-
  recordQualified(qualifiedKey);
-
- e.lastSetup={
-  ...selected,seen:now(),window:w.key
- };
+ e.lastSetup={...selected,seen:now(),window:w.key};
 
  if(correlatedExposure(selected)){
   e.lock=null;
@@ -1456,18 +1414,13 @@ function runEngine(e,leaderResult){
  if(!e.lock||!sameSignal(e.lock,{...selected,window:w.key})){
   e.lock={
    ...selected,window:w.key,
-   count:1,
-   lockedEntry:null,
-   firstSeen:now(),
-   lastSeen:now(),
-   lastConfirm:now(),
-   snapshot,
-   confirmTime:0,
-   confirmedAt:null
+   count:1,lockedEntry:null,
+   firstSeen:now(),lastSeen:now(),lastConfirm:now(),
+   snapshot,confirmTime:0,confirmedAt:null,
+   earlyAlertSent:false,contractSnapshots:{}
   };
  }else{
   e.lock.lastSeen=now();
-
   if(snapshotIsNew(e.lock.snapshot,snapshot)&&
      now()-e.lock.lastConfirm>=e.spacing){
    e.lock={
@@ -1475,37 +1428,42 @@ function runEngine(e,leaderResult){
     count:e.lock.count+1,
     lockedEntry:e.lock.lockedEntry,
     firstSeen:e.lock.firstSeen,
-    lastSeen:now(),
-    lastConfirm:now(),
-    snapshot,
-    confirmTime:now()-e.lock.firstSeen,
-    confirmedAt:e.lock.confirmedAt
+    lastSeen:now(),lastConfirm:now(),
+    snapshot,confirmTime:now()-e.lock.firstSeen,
+    confirmedAt:e.lock.confirmedAt,
+    earlyAlertSent:e.lock.earlyAlertSent,
+    contractSnapshots:e.lock.contractSnapshots||{}
    };
   }
  }
 
- if(e.lock.count>=e.confirmations&&now()-e.lock.firstSeen>=e.persistence){
+ // Record quotes at every confirmation stage.
+ captureContractStage(e,e.lock);
+
+ if(e.lock.count>=e.earlyAt)earlyWarning(e,e.lock);
+
+ if(e.lock.count>=e.confirmations&&
+    now()-e.lock.firstSeen>=e.persistence){
+
   const confirmedKey=qualifiedKey+"|confirmed";
   if(!e.lock.confirmedAt){
    e.lock.confirmedAt=now();
    e.lock.confirmTime=now()-e.lock.firstSeen;
    recordConfirmed(confirmedKey,e.lock.confirmTime);
    log(e.id+" UNDERLYING SETUP CONFIRMED: "+
-    e.lock.leader+" → "+e.lock.coin+" "+e.lock.direction);
+    e.lock.leader+" → "+e.lock.coin+" "+e.lock.direction+
+    " | contract stages "+
+    Object.keys(e.lock.contractSnapshots||{}).join(","));
   }
 
-  // Contract lookup is deliberately AFTER underlying confirmation.
   const contract=contractCandidate(e,e.lock);
-
   if(contract){
    if(e.lock.lockedEntry===null)e.lock.lockedEntry=contract.entry;
 
    if(w.minute<e.entryEnd){
     const attempt=e.lock.window+"|"+e.lock.coin;
-
     if(e.lastAttemptKey!==attempt){
      const finalMomentum=momentumGate(leader,e.lock.coin,e.lock.direction,e);
-
      if(finalMomentum.pass){
       enterTrade(e,{...e.lock,...contract},w);
      }else{
@@ -1521,7 +1479,92 @@ function runEngine(e,leaderResult){
  e.candidate=selected;
 }
 
-/* ----------------------- EXIT ENGINE ----------------------- */
+/* ---------------- UNDERLYING EXIT HEALTH ---------------- */
+
+function underlyingExitHealth(t){
+ const sign=t.direction==="UP"?1:-1;
+
+ // Use horizons appropriate to each engine.
+ const horizons=t.engine==="5m"?[5000,15000]:
+  t.engine==="15m"?[15000,60000]:[60000,300000];
+
+ const leaderMoves=horizons.map(ms=>move(t.leader,ms));
+ const followerMoves=horizons.map(ms=>move(t.coin,ms));
+
+ if(leaderMoves.some(x=>x===null)||followerMoves.some(x=>x===null)){
+  return{
+   ready:false,invalid:false,
+   reason:"Underlying data unavailable",
+   leaderMoves,followerMoves
+  };
+ }
+
+ const leaderSigned=leaderMoves.map(x=>x*sign);
+ const followerSigned=followerMoves.map(x=>x*sign);
+
+ // Leader must show meaningful adverse movement, not simply
+ // a smaller positive impulse, to count as invalidation.
+ const leaderReversal=
+  leaderSigned[0]<-.025&&leaderSigned[1]<-.040;
+
+ const followerReversal=
+  followerSigned[0]<-.045&&
+  leaderSigned.some(x=>x<.005);
+
+ const invalid=leaderReversal||followerReversal;
+
+ return{
+  ready:true,invalid,
+  reason:leaderReversal?
+   "Leader reversed on both underlying horizons":
+   followerReversal?
+   "Follower reversed while leader weakened":
+   "Original underlying direction remains intact",
+  leaderMoves,followerMoves
+ };
+}
+
+/* ---------------- EXIT ENGINE ---------------- */
+
+async function closePaperTrade(t,book,reason,health){
+ const fill=sellFill(book,t.shares);
+ if(!fill)return false;
+
+ t.exit=fill.vwap;
+ t.pnl=fill.proceeds-t.stake;
+ t.reason=reason;
+ t.closed=now();
+ t.status="CLOSED";
+ t.peakReturn=t.peak;
+ t.exitReturn=(fill.vwap/t.entry-1)*100;
+ t.pullbackAtExit=t.peak-t.exitReturn;
+ t.durationSeconds=(t.closed-t.opened)/1000;
+
+ t.explanation.exit={
+  reason,
+  returnPct:t.exitReturn,
+  peakReturn:t.peak,
+  durationSeconds:t.durationSeconds,
+  underlying:health?.reason||"Not required",
+  explanation:
+   reason==="TARGET"?"Profit target reached.":
+   reason==="HARD STOP"?"Emergency hard loss limit reached.":
+   reason==="UNDERLYING INVALIDATION"?
+    "Underlying leader/follower structure confirmed a reversal.":
+   reason==="TRAILING STOP"?
+    "Profit-protection trailing giveback threshold reached.":
+   reason==="STOP — UNVERIFIED"?
+    "Soft stop was breached and underlying data remained unavailable.":
+   "Maximum holding time reached."
+ };
+
+ S.closed.unshift(t);
+ saveHistory();
+ log("EXIT "+t.coin+" | "+reason+" | "+money(t.pnl)+
+  " | peak "+pct(t.peakReturn)+" | exit "+pct(t.exitReturn));
+ showExitAlert(t);
+ return true;
+}
 
 async function updateTrades(){
  if(S.tradeBusy)return;
@@ -1539,43 +1582,71 @@ async function updateTrades(){
     t.peak=Math.max(Number(t.peak)||0,returnPct);
     const giveback=t.peak-returnPct;
 
-    let reason=null;
-    if(bid>=t.target)reason="TARGET";
-    else if(bid<=t.stop)reason="STOP";
-    else if(t.peak>=CFG.trailActivation&&giveback>=CFG.trailGiveback)reason="TRAILING STOP";
-    else if(now()-t.opened>=CFG.maxTradeAge)reason="TIME LIMIT";
+    // 1. Target has priority.
+    if(bid>=t.target){
+     await closePaperTrade(t,book,"TARGET",null);
+     continue;
+    }
 
-    if(!reason)continue;
+    // 2. Hard stop is unconditional.
+    if(bid<=t.hardStop){
+     await closePaperTrade(t,book,"HARD STOP",null);
+     continue;
+    }
 
-    const fill=sellFill(book,t.shares);
-    if(!fill)continue;
+    // 3. Trailing profit protection.
+    if(t.peak>=CFG.trailActivation&&
+       giveback>=CFG.trailGiveback){
+     await closePaperTrade(t,book,"TRAILING STOP",null);
+     continue;
+    }
 
-    t.exit=fill.vwap;
-    t.pnl=fill.proceeds-t.stake;
-    t.reason=reason;
-    t.closed=now();
-    t.status="CLOSED";
-    t.peakReturn=t.peak;
-    t.exitReturn=(fill.vwap/t.entry-1)*100;
-    t.pullbackAtExit=giveback;
-    t.durationSeconds=(t.closed-t.opened)/1000;
+    // 4. Soft stop: check the actual underlying setup.
+    if(bid<=t.stop){
+     if(now()-t.lastStopCheck>=CFG.stopCheckSpacing){
+      t.lastStopCheck=now();
+      const health=underlyingExitHealth(t);
 
-    t.explanation.exit={
-     reason,
-     returnPct:t.exitReturn,
-     peakReturn:t.peak,
-     durationSeconds:t.durationSeconds,
-     explanation:
-      reason==="TARGET"?"Profit target reached.":
-      reason==="STOP"?"Hard stop reached.":
-      reason==="TRAILING STOP"?"Trailing giveback threshold reached.":
-      "Maximum holding time reached."
-    };
+      if(!health.ready){
+       t.stopBreachCount=0;
+       t.underlyingStatus="DATA UNAVAILABLE";
+       if(now()-t.opened>CFG.stopDataGrace&&
+          now()-t.lastStopCheck>CFG.stopDataGrace){
+        await closePaperTrade(t,book,"STOP — UNVERIFIED",health);
+        continue;
+       }
+      }else if(health.invalid){
+       t.stopBreachCount++;
+       t.underlyingStatus="REVERSAL "+t.stopBreachCount+
+        "/"+CFG.stopChecks;
 
-    S.closed.unshift(t);
-    saveHistory();
-    log("EXIT "+t.coin+" | "+reason+" | "+money(t.pnl));
-    showExitAlert(t);
+       log("SOFT STOP CHECK "+t.coin+" "+
+        t.stopBreachCount+"/"+CFG.stopChecks+
+        " | "+health.reason);
+
+       if(t.stopBreachCount>=CFG.stopChecks){
+        await closePaperTrade(t,book,"UNDERLYING INVALIDATION",health);
+        continue;
+       }
+      }else{
+       t.stopBreachCount=0;
+       t.underlyingStatus="SETUP STILL VALID";
+       if(!t.softStopLogged){
+        log("SOFT STOP HELD "+t.coin+
+         " | contract dipped below soft stop, but underlying setup remains valid.");
+        t.softStopLogged=true;
+       }
+      }
+     }
+    }else{
+     t.stopBreachCount=0;
+     t.underlyingStatus="NORMAL";
+    }
+
+    // 5. Maximum time in trade.
+    if(now()-t.opened>=CFG.maxTradeAge){
+     await closePaperTrade(t,book,"TIME LIMIT",null);
+    }
    }catch(err){
     log("Exit error: "+err.message);
    }
@@ -1585,35 +1656,32 @@ async function updateTrades(){
  }
 }
 
-/* ----------------------- RENDER: TRENDS ----------------------- */
+/* ---------------- RENDER: TRENDS ---------------- */
 
 function trendLabel(t){
  return t.ready?t.direction:"BUILDING "+t.bars;
 }
 
 function trendClass(t){
- if(!t.ready)return "gold";
- if(t.direction==="UP")return "green";
- if(t.direction==="DOWN")return "red";
- return "gold";
+ if(!t.ready)return"gold";
+ if(t.direction==="UP")return"green";
+ if(t.direction==="DOWN")return"red";
+ return"gold";
 }
 
 function renderTrendMatrix(){
  $("trendMatrix").innerHTML=CFG.coins.map(c=>{
   const values=["1m","5m","15m","1h"].map(tf=>timeframeTrend(c,tf));
-  return `<tr>
-   <td><b>${c}</b></td>
+  return `<tr><td><b>${c}</b></td>
    ${values.map(t=>`<td class="${trendClass(t)}">${trendLabel(t)}</td>`).join("")}
-   <td>${S.historyReady[c]?"HISTORICAL":"LIVE BUILD"}</td>
-  </tr>`;
+   <td>${S.historyReady[c]?"HISTORICAL":"LIVE BUILD"}</td></tr>`;
  }).join("");
 }
 
-/* ----------------------- RENDER: LEADERS ----------------------- */
+/* ---------------- RENDER: LEADERS ---------------- */
 
 function renderLeaders(){
  const rows=[];
-
  for(const e of Object.values(S.engines)){
   for(const p of e.profiles||[]){
    rows.push({engine:e.id,...p,selected:e.leader?.coin===p.coin});
@@ -1621,31 +1689,25 @@ function renderLeaders(){
  }
 
  $("leaders").innerHTML=rows.map(p=>`
- <tr>
-  <td>${p.engine}</td><td><b>${p.coin}</b></td>
-  ${p.values.map(v=>`<td class="${v>0?"green":v<0?"red":""}">${v===null?"—":pct(v)}</td>`).join("")}
-  <td>${pct(p.score)}</td>
-  <td>${p.selected?"LEADER":"WATCHING"}</td>
- </tr>`).join("")||"<tr><td colspan='8'>Waiting for qualifying leader data.</td></tr>";
+ <tr><td>${p.engine}</td><td><b>${p.coin}</b></td>
+ ${p.values.map(v=>`<td class="${v>0?"green":v<0?"red":""}">${v===null?"—":pct(v)}</td>`).join("")}
+ <td>${pct(p.score)}</td><td>${p.selected?"LEADER":"WATCHING"}</td></tr>
+ `).join("")||"<tr><td colspan='8'>Waiting for qualifying leader data.</td></tr>";
 
  const hourly=S.engines["1h"];
  const l=hourly.leader;
-
  $("leaderRadar").innerHTML=l?
- `<div class="card">
-  <span class="small">CONFIRMED HOURLY LEADER</span>
-  <b class="${l.direction==="UP"?"green":"red"}">${l.coin} ${l.direction}</b>
-  <div class="small">Hourly engine score ${pct(l.score)} · ${l.validWindows}/4 horizons</div>
- </div>`:
+ `<div class="card"><span class="small">CONFIRMED HOURLY LEADER</span>
+ <b class="${l.direction==="UP"?"green":"red"}">${l.coin} ${l.direction}</b>
+ <div class="small">Hourly score ${pct(l.score)} · ${l.validWindows}/4 horizons</div></div>`:
  `<div class="card"><b class="gold">NO CONFIRMED HOURLY LEADER</b>
  <div class="small">${esc(hourly.lastReject)}</div></div>`;
 }
 
-/* ----------------------- RENDER: RELATIVE LAG ----------------------- */
+/* ---------------- RENDER: RELATIVE LAG ---------------- */
 
 function renderRadar(){
  const rows=[];
-
  for(const e of Object.values(S.engines)){
   if(!e.leader)continue;
   for(const lag of rankCandidates(e.leader,e)){
@@ -1658,15 +1720,14 @@ function renderRadar(){
   const e=S.engines[x.engine];
   const isLocked=e.lock?.coin===x.coin&&e.lock?.leader===x.leader;
   const status=isLocked?
-   (e.lock.confirmedAt?"CONFIRMED":"CONFIRMING "+e.lock.count+"/"+e.confirmations):
+   (e.lock.confirmedAt?"CONFIRMED":
+    "CONFIRMING "+e.lock.count+"/"+e.confirmations):
    x.trend.pass?"SETUP DETECTED":"TREND BLOCKED";
 
-  return `<tr>
-   <td>${x.engine}</td><td>${x.leader}</td>
+  return `<tr><td>${x.engine}</td><td>${x.leader}</td>
    <td><b>${x.coin}</b></td>
    <td class="${x.direction==="UP"?"green":"red"}">${x.direction}</td>
-   <td>${pct(x.gap)}</td>
-   <td>${x.primaryWindow/1000}s</td>
+   <td>${pct(x.gap)}</td><td>${x.primaryWindow/1000}s</td>
    <td>${x.validWindows}/4</td>
    <td>${(x.catchup*100).toFixed(0)}%</td>
    <td class="${isLocked&&e.lock.confirmedAt?"green":x.trend.pass?"gold":"red"}">${status}</td>
@@ -1675,43 +1736,40 @@ function renderRadar(){
 
  const hourly=S.engines["1h"];
  const best=hourly.leader?rankCandidates(hourly.leader,hourly)[0]:null;
-
  $("sumLeader").textContent=hourly.leader?.coin||"—";
  $("sumFollower").textContent=best?.coin||"—";
  $("sumGap").textContent=best?pct(best.gap):"—";
 
- const setupCount=Object.values(S.engines).filter(e=>
-  e.lock&&e.lock.count>0
- ).length;
+ const setupCount=Object.values(S.engines).filter(e=>e.lock&&e.lock.count>0).length;
  $("sumSetups").textContent=setupCount;
-
- $("leaderReason").textContent=
-  "1H: "+hourly.lastReject+" | "+
+ $("leaderReason").textContent="1H: "+hourly.lastReject+" | "+
   (best?best.leader+" → "+best.coin+" gap "+pct(best.gap):
    "No qualifying hourly follower yet");
 }
 
-/* ----------------------- RENDER: ENGINES ----------------------- */
+/* ---------------- RENDER: ENGINES ---------------- */
 
 function renderEngines(){
  $("engines").innerHTML=Object.values(S.engines).map(e=>{
   const k=e.lock;
   const stage=k?
    k.confirmedAt?"UNDERLYING SETUP CONFIRMED":
+   k.count>=e.earlyAt?"EARLY WARNING "+k.count+"/"+e.confirmations:
    "CONFIRMING "+k.count+"/"+e.confirmations:
    "SCANNING";
 
-  const book=k?.confirmedAt?
-   S.books[e.id+"|"+k.coin+"|"+k.direction]:null;
-
+  const book=k?S.books[e.id+"|"+k.coin+"|"+k.direction]:null;
   const bookStatus=book&&now()-book.time<CFG.bookAge?
    "BOOK AVAILABLE":"WAITING FOR BOOK";
 
+  const snapshots=k?.contractSnapshots||{};
+  const snapshotText=[1,2,3].map(n=>
+   snapshots[n]?n+"="+cents(snapshots[n].ask):n+"=—"
+  ).join(" · ");
+
   return `<div class="engine">
-   <div class="row">
-    <b>${e.id.toUpperCase()} ENGINE</b>
-    <span class="tag">${k?.count||0}/${e.confirmations}</span>
-   </div>
+   <div class="row"><b>${e.id.toUpperCase()} ENGINE</b>
+    <span class="tag">${k?.count||0}/${e.confirmations}</span></div>
    <div class="call ${
     k?.direction==="UP"?"green":k?.direction==="DOWN"?"red":"gold"
    }">${stage}</div>
@@ -1719,44 +1777,42 @@ function renderEngines(){
     <div class="card"><span class="small">LEADER</span><b>${k?.leader||e.leader?.coin||"—"}</b></div>
     <div class="card"><span class="small">FOLLOWER</span><b>${k?.coin||"—"}</b></div>
     <div class="card"><span class="small">RELATIVE GAP</span><b>${k?pct(k.gap):"—"}</b></div>
-    <div class="card"><span class="small">CONTRACT</span><b style="font-size:13px">${k?.confirmedAt?bookStatus:"NOT CHECKED"}</b></div>
+    <div class="card"><span class="small">CONTRACT</span><b style="font-size:13px">${bookStatus}</b></div>
    </div>
    <div class="small" style="margin-top:9px">
     Horizons: ${e.windows.map(x=>x/1000+"s").join(" / ")} ·
     Confirmations: ${e.confirmations} · Persistence: ${e.persistence/1000}s
    </div>
+   <div class="small">Contract snapshots: ${snapshotText}</div>
    <div class="small">Entry cutoff: minute ${e.entryEnd}</div>
    <div class="small">Latest diagnostic: ${esc(e.lastReject)}</div>
   </div>`;
  }).join("");
 }
 
-/* ----------------------- RENDER: PRICES / DIAGNOSTICS ----------------------- */
+/* ---------------- RENDER: PRICES / DIAGNOSTICS ---------------- */
 
 function renderPrices(){
  $("prices").innerHTML=CFG.coins.map(c=>{
   const p=latest(c);
   return `<div class="row" style="padding:8px;border-bottom:1px solid var(--line)">
    <b>${c}</b><span>${p?p.p.toLocaleString():"WAITING"}</span>
-   <span class="small">${fresh(c)?"LIVE":"STALE"}</span>
-  </div>`;
+   <span class="small">${fresh(c)?"LIVE":"STALE"}</span></div>`;
  }).join("");
 }
 
 function renderRejects(){
  const rows=Object.entries(S.stats.rejectReasons)
   .sort((a,b)=>b[1]-a[1]).slice(0,15);
-
  $("rejects").innerHTML=rows.map(([reason,count])=>`
   <div class="row small" style="padding:6px;border-bottom:1px solid var(--line)">
-   <span>${esc(reason)}</span><b>${count}</b>
-  </div>`).join("")||"<div class='small'>No rejection records yet.</div>";
+   <span>${esc(reason)}</span><b>${count}</b></div>
+ `).join("")||"<div class='small'>No rejection records yet.</div>";
 }
 
 function renderDiagnostics(){
  const a=S.stats.confirmTimes;
  const avg=a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
-
  $("detected").textContent=S.stats.detected;
  $("qualified").textContent=S.stats.qualified;
  $("confirmed").textContent=S.stats.confirmed;
@@ -1764,25 +1820,23 @@ function renderDiagnostics(){
  $("rejected").textContent=S.stats.rejected;
  $("avgConfirm").textContent=avg?avg.toFixed(0)+" ms":"—";
  $("openCount").textContent=openCount();
-
  const p=latest("BTC");
  $("feedAge").textContent=p?Math.max(0,now()-p.t)+" ms":"—";
 }
 
-/* ----------------------- RENDER: TRADES ----------------------- */
+/* ---------------- RENDER: TRADES ---------------- */
 
 function renderTrades(){
  const open=openTrades(),closed=S.closed;
 
  $("open").innerHTML=open.map(t=>{
   const p=t.current?t.shares*t.current-t.stake:0;
-  return `<tr>
-   <td>${esc(t.engine)}</td><td>${esc(t.coin)}</td>
+  return `<tr><td>${esc(t.engine)}</td><td>${esc(t.coin)}</td>
    <td>${esc(t.direction)}</td><td>${cents(t.entry)}</td>
    <td>${cents(t.current)}</td><td>${cents(t.target)}</td>
    <td>${cents(t.stop)}</td><td>${pct(t.peak)}</td>
-   <td class="${p>=0?"green":"red"}">${money(p)}</td><td>OPEN</td>
-  </tr>`;
+   <td class="${p>=0?"green":"red"}">${money(p)}</td>
+   <td>${esc(t.underlyingStatus||"OPEN")}</td></tr>`;
  }).join("")||"<tr><td colspan='10'>No open paper trades.</td></tr>";
 
  const wins=closed.filter(t=>t.pnl>0);
@@ -1810,6 +1864,7 @@ function renderTrades(){
     <b>ENTRY</b><br>${esc(t.explanation?.summary||"No explanation")}<br>
     ${(t.explanation?.lines||[]).map(esc).join("<br>")}
     <br><b>EXIT</b><br>${esc(x?.explanation||"No exit explanation")}
+    <br>Underlying: ${esc(x?.underlying||"—")}
     <br>Peak: ${x?esc(pct(x.peakReturn)):"—"}
     <br>Return: ${x?esc(pct(x.returnPct)):"—"}
     <br>Duration: ${x?esc(x.durationSeconds.toFixed(1)+"s"):"—"}
@@ -1818,7 +1873,7 @@ function renderTrades(){
  }).join("")||"<tr><td colspan='10'>No completed trades.</td></tr>";
 }
 
-/* ----------------------- STORAGE ----------------------- */
+/* ---------------- STORAGE ---------------- */
 
 function saveHistory(){
  try{
@@ -1835,11 +1890,11 @@ function loadHistory(){
   const d=JSON.parse(raw);
   if(Array.isArray(d.trades))S.trades=d.trades;
   if(Array.isArray(d.closed))S.closed=d.closed;
-  log("V54 paper history restored.");
+  log("V55 paper history restored.");
  }catch(err){log("History restore error: "+err.message)}
 }
 
-/* ----------------------- MAIN RENDER ----------------------- */
+/* ---------------- MAIN RENDER ---------------- */
 
 function render(){
  for(const e of Object.values(S.engines)){
@@ -1857,33 +1912,28 @@ function render(){
  renderTrades();
 
  $("clock").textContent=new Date().toLocaleTimeString();
-
  const alive=S.lastData&&now()-S.lastData<5000;
  setStatus("main",alive?"LIVE SCANNING":"WAITING FOR DATA",!!alive);
 }
 
-/* ----------------------- MAIN LOOP ----------------------- */
+/* ---------------- MAIN LOOP ---------------- */
 
 async function loop(){
  if(S.scanBusy)return;
  S.scanBusy=true;
-
  try{
   if(now()-S.lastDiscovery>CFG.marketMs){
    S.lastDiscovery=now();
    discover();
   }
-
   if(now()-S.lastBook>CFG.bookMs){
    S.lastBook=now();
    refreshBooks();
   }
-
   if(now()-S.lastTradeUpdate>CFG.tradeMs){
    S.lastTradeUpdate=now();
    updateTrades();
   }
-
   render();
  }catch(err){
   log("Scanner error: "+err.message);
@@ -1892,23 +1942,21 @@ async function loop(){
  }
 }
 
-/* ----------------------- CLEAR HISTORY ----------------------- */
+/* ---------------- CLEAR HISTORY ---------------- */
 
 $("clear").onclick=()=>{
  if(openCount()){
   alert("Close open paper trades first.");
   return;
  }
-
- if(!confirm("Clear V54 completed paper history?"))return;
-
+ if(!confirm("Clear V55 completed paper history?"))return;
  S.closed=[];
  S.trades=[];
  saveHistory();
  render();
 };
 
-/* ----------------------- STARTUP ----------------------- */
+/* ---------------- STARTUP ---------------- */
 
 loadHistory();
 connect();
@@ -1918,7 +1966,6 @@ loadAllHistory().then(()=>{
 });
 
 discover();
-
 setTimeout(refreshBooks,2500);
 setInterval(loop,CFG.scanMs);
 
@@ -1936,12 +1983,15 @@ document.addEventListener("visibilitychange",()=>{
  }
 });
 
-log("EyeTrade V54 initialized.");
+log("EyeTrade V55 initialized.");
 log("Independent 5M / 15M / true rolling 1H engines enabled.");
 log("BTC / ETH / SOL compete dynamically as leaders.");
-log("ZEC is follower-only.");
-log("Underlying setup detection is independent of contract books.");
-log("Paper trading only.");
+log("ZEC remains follower-only; no ZEC hourly contract discovery.");
+log("15M engine: faster 2/3 early warning and 3/3 final confirmation.");
+log("Exit model: −10% soft stop with underlying validation.");
+log("Emergency hard stop: −20%.");
+log("Trailing protection activates at +20% peak return.");
+log("Paper trading only. No wallet connection or automatic orders.");
 
 </script>
 </body>
