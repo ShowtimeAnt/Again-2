@@ -3,24 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090612">
-<title>EyeTrade V62 — Accuracy & Execution Intelligence</title>
+<meta name="theme-color" content="#090711">
+<title>EyeTrade V63 — Precision Intelligence</title>
 <style>
 :root{
- --bg:#090612;--panel:#140d20;--panel2:#1d1230;
- --line:#38234e;--txt:#f8efff;--muted:#a28eae;
- --green:#45e6aa;--red:#ff648e;--gold:#f5c879;
- --blue:#b99aff;--purple:#c084fc;--cyan:#ed8cff;
- --pink:#ff65bd;--shadow:0 12px 35px #0008;
+ --bg:#090711;--panel:#151020;--panel2:#20152e;
+ --line:#49305f;--txt:#f8efff;--muted:#a18bad;
+ --green:#55e6ad;--red:#ff668d;--gold:#f4c879;
+ --blue:#8db5ff;--purple:#bd8cff;--cyan:#ed8cff;
+ --pink:#ff5fc8;--shadow:0 12px 35px #0008;
 }
 *{box-sizing:border-box}
 body{
  margin:0;background:
- radial-gradient(ellipse at 50% -15%,#49205f 0%,transparent 48%),
- radial-gradient(ellipse at 100% 40%,#27133c 0%,transparent 45%),var(--bg);
+ radial-gradient(ellipse at 50% -15%,#48205d 0%,transparent 52%),
+ radial-gradient(ellipse at 100% 40%,#29123d 0%,transparent 45%),var(--bg);
  color:var(--txt);font:13px Inter,system-ui,Arial,sans-serif;min-height:100vh
 }
-header{position:sticky;top:0;z-index:20;background:#10091aee;
+header{position:sticky;top:0;z-index:20;background:#10091bee;
  backdrop-filter:blur(18px);border-bottom:1px solid var(--line);padding:13px 15px}
 .header-inner{max-width:1400px;margin:auto}
 .brand{font-size:27px;font-weight:950;letter-spacing:3px}
@@ -31,45 +31,45 @@ main{max-width:1400px;margin:auto;padding:14px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap}
 .chips,.toolbar{display:flex;gap:6px;flex-wrap:wrap}
 .chip,.tag{padding:6px 10px;border:1px solid var(--line);border-radius:30px;
- background:#241633;color:var(--muted);font-size:9px;font-weight:850;letter-spacing:.5px}
+ background:#24152f;color:var(--muted);font-size:9px;font-weight:850;letter-spacing:.5px}
 .ok{color:var(--green)!important;border-color:#286e56!important}
 .bad{color:var(--red)!important;border-color:#793c4d!important}
 .gold{color:var(--gold)!important}.green{color:var(--green)!important}
 .red{color:var(--red)!important}.blue{color:var(--blue)!important}
 .purple{color:var(--purple)!important}.cyan{color:var(--cyan)!important}
 .muted{color:var(--muted)}
-.panel{margin:12px 0;padding:16px;background:linear-gradient(145deg,#1b1029,#100a19);
+.panel{margin:12px 0;padding:16px;background:linear-gradient(145deg,#1c1228,#100b19);
  border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}
-h2{font-size:10px;letter-spacing:1.6px;color:#e0baff;margin:0 0 13px;font-weight:900}
+h2{font-size:10px;letter-spacing:1.6px;color:#e3c9f7;margin:0 0 13px;font-weight:900}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
-.card{min-width:0;padding:13px;border:1px solid #49305e;
- background:linear-gradient(145deg,#28183b,#171022);border-radius:11px}
+.card{min-width:0;padding:13px;border:1px solid #56376e;
+ background:linear-gradient(145deg,#2a1939,#171020);border-radius:11px}
 .card b{display:block;font-size:21px;margin-top:7px;overflow-wrap:anywhere}
 .small{font-size:10px;color:var(--muted);line-height:1.65}
-.hero{border:1px solid #75418d;background:radial-gradient(ellipse at 95% 0%,#52265e,#1a1028 60%);position:relative;overflow:hidden}
+.hero{border:1px solid #754a91;background:radial-gradient(ellipse at 95% 0%,#51275e,#1a1028 60%);position:relative;overflow:hidden}
 .hero-title{font-size:11px;font-weight:950;letter-spacing:1.8px;color:var(--pink)}
 .hero-call{font-size:clamp(23px,5vw,39px);font-weight:950;margin:13px 0 5px;letter-spacing:-.8px}
 .hero-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
-.hero-cell{padding:11px;background:#0b061b99;border:1px solid #58366d;border-radius:9px}
+.hero-cell{padding:11px;background:#080510aa;border:1px solid #593b70;border-radius:9px}
 .hero-cell b{display:block;font-size:17px;margin-top:5px}
-.engine{margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(145deg,#1b1029,#100a19)}
-.call{padding:12px;background:#10091b;border:1px solid var(--line);border-radius:9px;font-weight:950;margin:10px 0;letter-spacing:.5px}
+.engine{margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(145deg,#1c1228,#100b19)}
+.call{padding:12px;background:#0c0713;border:1px solid var(--line);border-radius:9px;font-weight:950;margin:10px 0;letter-spacing:.5px}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:10px;min-width:650px}
-td,th{text-align:left;padding:10px 8px;border-bottom:1px solid #342243;white-space:nowrap;vertical-align:top}
+td,th{text-align:left;padding:10px 8px;border-bottom:1px solid #382448;white-space:nowrap;vertical-align:top}
 th{color:var(--muted);font-size:9px;letter-spacing:.7px;font-weight:900}
-button{padding:9px 12px;border-radius:8px;background:#39204e;border:1px solid #75418d;
+button{padding:9px 12px;border-radius:8px;background:#38224b;border:1px solid #754b91;
  color:white;font-weight:850;font-size:10px;cursor:pointer;transition:.15s}
-button:hover{background:#51296d;transform:translateY(-1px)}
+button:hover{background:#54316d;transform:translateY(-1px)}
 button:disabled{opacity:.4;cursor:not-allowed}
 .btn-green{background:#13533f;border-color:#25875e}
 .btn-red{background:#552536;border-color:#8b4056}
-.btn-purple{background:#48245e;border-color:#a34bc0}
+.btn-purple{background:#48245d;border-color:#a65bc5}
 .log{max-height:260px;overflow:auto;font-size:10px;color:var(--muted);line-height:1.7}
-.log div{padding:6px;border-bottom:1px solid #30203e}
+.log div{padding:6px;border-bottom:1px solid #30203d}
 details{white-space:normal;min-width:180px;max-width:350px}
 summary{cursor:pointer;color:var(--pink);font-weight:800}
-.bar{height:5px;border-radius:10px;background:#30203e;overflow:hidden;margin-top:8px}
+.bar{height:5px;border-radius:10px;background:#382448;overflow:hidden;margin-top:8px}
 .bar span{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--purple))}
 .pulse{width:7px;height:7px;border-radius:50%;display:inline-block;background:var(--green);
  box-shadow:0 0 12px var(--green);margin-right:6px;animation:pulse 1.6s infinite}
@@ -78,18 +78,18 @@ summary{cursor:pointer;color:var(--pink);font-weight:800}
  align-items:center;justify-content:center;padding:12px;backdrop-filter:blur(8px)}
 .alert-overlay.show{display:flex}
 .alert-box{width:min(100%,650px);max-height:94vh;overflow:auto;
- background:linear-gradient(145deg,#251638,#130d20);border:1px solid var(--pink);
- border-radius:19px;padding:19px;box-shadow:0 0 70px #ff65bd22}
+ background:linear-gradient(145deg,#32163d,#160d22);border:1px solid var(--pink);
+ border-radius:19px;padding:19px;box-shadow:0 0 70px #ff5fc822}
 .alert-title{font-size:clamp(35px,9vw,60px);font-weight:950;margin:12px 0;letter-spacing:-1.5px}
 .alert-details{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.alert-cell{background:#ffffff0c;border:1px solid #ffffff20;padding:11px;border-radius:10px}
+.alert-cell{background:#ffffff12;border:1px solid #ffffff20;padding:11px;border-radius:10px}
 .alert-cell b{display:block;font-size:20px;margin-top:5px}
-.explain{margin-top:12px;background:#160b22;border:1px solid #704080;border-radius:12px;padding:12px;font-size:10px;line-height:1.8}
+.explain{margin-top:12px;background:#160a1c;border:1px solid #70447c;border-radius:12px;padding:12px;font-size:10px;line-height:1.8}
 .alert-actions{display:flex;gap:8px;margin-top:14px}
 .alert-actions button{flex:1}
-.input{width:100%;max-width:130px;background:#10091b;border:1px solid #654078;
+.input{width:100%;max-width:130px;background:#0d0715;border:1px solid #65447b;
  color:white;border-radius:7px;padding:8px;font-size:11px}
-.setting{padding:10px;border:1px solid #49305e;background:#1a1027;border-radius:9px}
+.setting{padding:10px;border:1px solid #49305f;background:#171020;border-radius:9px}
 .setting label{display:block;color:var(--muted);font-size:9px;font-weight:800;margin-bottom:6px}
 .footer{padding:20px;text-align:center;color:var(--muted);font-size:9px;line-height:1.9}
 @media(max-width:700px){
@@ -106,7 +106,7 @@ summary{cursor:pointer;color:var(--pink);font-weight:800}
   <div class="row">
    <div>
     <div class="brand">EYE<span>TRADE</span></div>
-    <div class="version">V62 / ACCURACY + EXECUTION INTELLIGENCE</div>
+    <div class="version">V63 / PRECISION + EXECUTION INTELLIGENCE</div>
    </div>
    <div class="toolbar">
     <span class="chip ok">PAPER MODE</span>
@@ -281,7 +281,7 @@ summary{cursor:pointer;color:var(--pink);font-weight:800}
  <div class="log" id="log"></div>
 </section>
 
-<div class="footer">EYETRADE V62 · PAPER SIMULATION ONLY · NO LIVE ORDERS<br>
+<div class="footer">EYETRADE V63 · PAPER SIMULATION ONLY · NO LIVE ORDERS<br>
 Forward outcomes and simulated fills are estimates. They do not establish future profitability or guarantee executable prices.</div>
 </main>
 
@@ -345,7 +345,7 @@ const CFG={
  priceAge:12000,bookAge:8000,lockGraceMs:12000,
  scanMs:500,bookMs:2200,marketMs:20000,tradeMs:1800,
  maxOpen:2,maxTradeAge:3600000,historyMs:16*60*60*1000,
- auditLimit:1200,storageKey:"eyetrade_v62_intelligence"
+ auditLimit:1200,storageKey:"eyetrade_v63_precision"
 };
 
 const $=id=>document.getElementById(id);
@@ -399,16 +399,20 @@ function fresh(c){const p=latest(c);return !!p&&now()-p.t<=CFG.priceAge}
 function openTrades(){return S.trades.filter(t=>t.status==="OPEN")}
 function openCount(){return openTrades().length}
 function feeRate(side){return (side==="entry"?S.entryFeePct:S.exitFeePct)/100}
-function tradeNet(t){
- return (Number(t.realizedProceeds)||0)-(Number(t.stake)||0)-
-  (Number(t.entryFee)||0)-(Number(t.exitFees)||0);
-}
-function uniqueClosed(){
+function uniqueTrades(list){
  const map=new Map();
- for(const t of [...S.trades,...S.closed]){
-  if(t&&t.status==="CLOSED"&&typeof t.id==="string")map.set(t.id,t);
- }
- return [...map.values()].sort((a,b)=>(Number(b.closed)||0)-(Number(a.closed)||0));
+ for(const t of list||[])if(t&&t.id)map.set(t.id,t);
+ return [...map.values()];
+}
+function tradeNet(t){
+ return Number(t.realizedProceeds||0)-Number(t.stake||0)-
+  Number(t.entryFee||0)-Number(t.exitFees||0);
+}
+function estimatedOpenNet(t,bid){
+ const realized=tradeNet(t);
+ if(!finite(bid)||!finite(Number(t.remainingShares)))return realized;
+ const futureProceeds=Number(t.remainingShares)*bid*(1-feeRate("exit"));
+ return realized+futureProceeds;
 }
 function recordReject(e,reason,key=""){
  e.lastReject=reason;
@@ -971,7 +975,7 @@ function earlyWarning(e,lock){
  const body=lock.leader+" leading → "+lock.coin+" following | "+e.id+
   " | "+lock.count+"/"+e.confirmations+" | Contract "+(ask===null?"waiting":cents(ask));
  log("EARLY WARNING "+e.id.toUpperCase()+" | "+body);
- notify("EyeTrade V62 — Early Warning",body);
+ notify("EyeTrade V63 — Early Warning",body);
 }
 
 /* ===================== EXPLANATION ===================== */
@@ -1014,7 +1018,7 @@ function displayNextAlert(){
   "<div>Exit fee estimate: "+S.exitFeePct+"%</div>"+
   "<div>Paper fills are based on visible simulated book depth.</div>";
  $("tradeAlert").classList.add("show");
- notify("EyeTrade V62 — Confirmed "+t.direction,t.leader+" → "+t.coin+" | "+t.engine+" | "+cents(t.entry));
+ notify("EyeTrade V63 — Confirmed "+t.direction,t.leader+" → "+t.coin+" | "+t.engine+" | "+cents(t.entry));
 }
 function showTradeAlert(t){S.alertQueue.push(t);displayNextAlert()}
 function dismissTradeAlert(){
@@ -1233,7 +1237,6 @@ async function closePaperTrade(t,book,reason,health){
  t.remainingShares=0;t.shares=0;t.reason=reason;t.closed=now();t.status="CLOSED";
  t.peakReturn=t.peak;t.exitReturn=(result.vwap/t.entry-1)*100;
  t.pullbackAtExit=t.peak-t.exitReturn;t.durationSeconds=(t.closed-t.opened)/1000;
- t.pnl=tradeNet(t);
  t.explanation.exit={reason,returnPct:t.exitReturn,peakReturn:t.peak,
   durationSeconds:t.durationSeconds,underlying:health?.reason||"Not required",
   explanation:reason==="TARGET"?"Profit target reached.":
@@ -1242,8 +1245,7 @@ async function closePaperTrade(t,book,reason,health){
    reason==="TRAILING STOP"?"Profit-protection trailing giveback threshold reached.":
    reason==="STOP — UNVERIFIED"?"Soft stop breached; underlying data remained unavailable.":
    reason==="TIME LIMIT"?"Maximum holding time reached.":"Exit condition triggered."};
- if(!S.closed.some(x=>x.id===t.id))S.closed.unshift(t);
- saveHistory();
+ S.closed.unshift(t);saveHistory();
  log("EXIT COMPLETE "+t.coin+" | "+reason+" | NET "+money(t.pnl)+
   " | shares filled "+t.realizedShares.toFixed(4));
  showExitAlert(t,reason,result);return true;
@@ -1427,7 +1429,7 @@ function renderAudit(){
  }).join("")||"<tr><td colspan='10'>No detected signal observations yet.</td></tr>";
  const score=[];
  for(const id of Object.keys(CFG.engines)){
-  const as=auditStats(id),trades=uniqueClosed().filter(t=>t.engine===id);
+  const as=auditStats(id),trades=uniqueTrades(S.closed).filter(t=>t.engine===id);
   const net=trades.reduce((s,t)=>s+(Number(t.pnl)||0),0);
   const detected=S.audits.filter(a=>a.engine===id).length;
   const qualified=S.audits.filter(a=>a.engine===id&&["QUALIFIED","CONFIRMED"].includes(a.status)).length;
@@ -1441,22 +1443,20 @@ function renderAudit(){
  $("scorecard").innerHTML=score.join("");
 }
 function renderExecution(){
- const all=new Map();
- for(const t of [...S.trades,...S.closed])if(t&&typeof t.id==="string")all.set(t.id,t);
- const records=[...all.values()];
- const entryFees=records.reduce((s,t)=>s+(Number(t.entryFee)||0),0);
- const exitFees=records.reduce((s,t)=>s+(Number(t.exitFees)||0),0);
- const net=uniqueClosed().reduce((s,t)=>s+(Number(t.pnl)||0),0);
- const partial=records.reduce((s,t)=>s+(t.partialExits?.length||0),0);
+ const all=uniqueTrades([...S.trades,...S.closed]);
+ const entryFees=all.reduce((s,t)=>s+(Number(t.entryFee)||0),0);
+ const exitFees=all.reduce((s,t)=>s+(Number(t.exitFees)||0),0);
+ const net=uniqueTrades(S.closed).reduce((s,t)=>s+(Number(t.pnl)||0),0);
+ const partial=all.reduce((s,t)=>s+(t.partialExits?.length||0),0);
  $("feeEntryTotal").textContent=money(entryFees);$("feeExitTotal").textContent=money(exitFees);
  $("realizedNet").textContent=money(net);$("partialCount").textContent=partial;
  $("feeStatus").textContent="FEES: "+S.entryFeePct+"% / "+S.exitFeePct+"% ESTIMATE";
 }
 function renderTrades(){
- const open=openTrades(),closed=uniqueClosed();
+ const open=openTrades(),closed=uniqueTrades(S.closed);
  $("open").innerHTML=open.map(t=>{
   const bid=t.current;
-  const netEst=tradeNet(t)+(finite(bid)?t.remainingShares*bid*(1-feeRate("exit")):0);
+  const netEst=estimatedOpenNet(t,bid);
   return `<tr><td>${esc(t.engine)}</td><td>${esc(t.coin)}</td><td>${esc(t.direction)}</td>
    <td>${cents(t.entry)}</td><td>${cents(bid)}</td><td>${t.remainingShares.toFixed(4)}</td>
    <td>${cents(t.target)}</td><td>${cents(t.stop)}</td>
@@ -1490,35 +1490,37 @@ function renderTrades(){
 }
 
 /* ===================== PERSISTENCE ===================== */
-function storageTrade(t){
+function compactTrade(t){
  const copy={...t};
- // Live order books are refreshed from the exchange and are not persisted.
  delete copy.lastBook;
  delete copy.lastBookTime;
  delete copy.lastBookError;
+ delete copy.book;
+ delete copy.market;
+ delete copy.contractSnapshots;
  return copy;
 }
 function saveHistory(){
  try{
-  const payload={
-   version:62,
-   savedAt:now(),
-   trades:S.trades.map(storageTrade),
-   closed:uniqueClosed().map(storageTrade),
-   audits:S.audits,
+  const trades=uniqueTrades(S.trades).map(compactTrade);
+  const closed=uniqueTrades(S.closed).map(compactTrade);
+  const audits=S.audits.slice(0,CFG.auditLimit);
+  const payload=JSON.stringify({
+   version:63,trades,closed,audits,
    settings:{entryFeePct:S.entryFeePct,exitFeePct:S.exitFeePct,
     stake:CFG.stake,minSample:S.minSample}
-  };
-  localStorage.setItem(CFG.storageKey,JSON.stringify(payload));
+  });
+  localStorage.setItem(CFG.storageKey,payload);
+  S.lastPersist=now();
   $("healthHistory").textContent="SAVED";
   $("healthHistory").className="green";
-  $("healthHistorySub").textContent="Last save "+new Date().toLocaleTimeString();
+  $("healthHistorySub").textContent=trades.length+" trades · "+audits.length+" audits";
   return true;
  }catch(err){
-  log("Storage error: "+err.message);
+  log("Storage save failed: "+err.message);
   $("healthHistory").textContent="SAVE ERROR";
   $("healthHistory").className="red";
-  $("healthHistorySub").textContent="Browser storage unavailable or full";
+  $("healthHistorySub").textContent="Browser storage may be full";
   return false;
  }
 }
@@ -1530,36 +1532,30 @@ function validTrade(t){
 }
 function loadHistory(){
  try{
-  const raw=localStorage.getItem(CFG.storageKey);if(!raw)return;
+  const raw=localStorage.getItem(CFG.storageKey);
+  if(!raw)return;
   const d=JSON.parse(raw);
-  if(Array.isArray(d.trades))S.trades=d.trades.filter(validTrade).map(t=>({
+  if(Array.isArray(d.trades))S.trades=uniqueTrades(d.trades.filter(validTrade).map(t=>({
    ...t,initialShares:Number(t.initialShares??t.shares),
    remainingShares:Number(t.remainingShares??t.shares),
    realizedProceeds:Number(t.realizedProceeds)||0,
    entryFee:Number(t.entryFee)||0,exitFees:Number(t.exitFees)||0,
    realizedShares:Number(t.realizedShares)||0,
-   partialExits:Array.isArray(t.partialExits)?t.partialExits:[],
-   lastBook:null,lastBookTime:null
-  }));
-  if(Array.isArray(d.closed))S.closed=d.closed.filter(t=>
-   t&&t.status==="CLOSED"&&typeof t.id==="string"&&finite(Number(t.pnl))&&finite(Number(t.closed))
-  ).map(t=>({
-   ...t,entryFee:Number(t.entryFee)||0,exitFees:Number(t.exitFees)||0,
-   realizedProceeds:Number(t.realizedProceeds)||0,
-   realizedShares:Number(t.realizedShares)||0,
    partialExits:Array.isArray(t.partialExits)?t.partialExits:[]
-  }));
-  if(Array.isArray(d.audits))S.audits=d.audits.filter(a=>a&&typeof a.key==="string"&&a.baseFollower>0&&a.baseLeader>0);
+  })));
+  if(Array.isArray(d.closed))S.closed=uniqueTrades(d.closed.filter(t=>
+   t&&t.status==="CLOSED"&&finite(Number(t.pnl))&&finite(Number(t.closed))));
+  if(Array.isArray(d.audits))S.audits=d.audits.filter(a=>
+   a&&typeof a.key==="string"&&a.baseFollower>0&&a.baseLeader>0);
   if(d.settings){
    S.entryFeePct=clamp(Number(d.settings.entryFeePct)||0,0,20);
    S.exitFeePct=clamp(Number(d.settings.exitFeePct)||0,0,20);
    if(finite(Number(d.settings.stake)))CFG.stake=clamp(Number(d.settings.stake),1,1000);
-   CFG.stakeLimit=CFG.stake;
    if(finite(Number(d.settings.minSample)))S.minSample=clamp(Number(d.settings.minSample),5,500);
   }
   $("entryFee").value=S.entryFeePct;$("exitFee").value=S.exitFeePct;
   $("stakeInput").value=CFG.stake;$("sampleInput").value=S.minSample;
-  log("V62 paper history and audit restored: "+uniqueClosed().length+" closed, "+openCount()+" open.");
+  log("V63 paper history and audit restored.");
  }catch(err){log("History restore error: "+err.message)}
 }
 
@@ -1581,7 +1577,7 @@ async function loop(){
   if(now()-S.lastBook>CFG.bookMs){S.lastBook=now();refreshBooks()}
   if(now()-S.lastTradeUpdate>CFG.tradeMs){S.lastTradeUpdate=now();updateTrades()}
   updateAudits();
-  if(now()-S.lastPersist>15000){S.lastPersist=now();saveHistory()}
+  if(now()-S.lastPersist>15000){saveHistory()}
   render();
  }catch(err){log("Scanner error: "+err.message)}
  finally{S.scanBusy=false}
@@ -1610,7 +1606,7 @@ $("notifyBtn").onclick=async()=>{
   const permission=await Notification.requestPermission();
   if(permission==="granted"){
    $("notifyBtn").textContent="ALERTS ENABLED";$("notifyBtn").classList.add("btn-green");
-   notify("EyeTrade V62","Desktop alerts enabled.");log("Desktop notifications enabled.");
+   notify("EyeTrade V63","Desktop alerts enabled.");log("Desktop notifications enabled.");
   }else{$("notifyBtn").textContent="ALERTS BLOCKED";log("Notification permission was not granted.")}
  }catch(err){log("Notification error: "+err.message)}
 };
@@ -1635,13 +1631,13 @@ window.addEventListener("online",()=>{
 document.addEventListener("visibilitychange",()=>{
  if(!document.hidden){log("Page resumed; checking market connections.");connect();discover();refreshBooks()}
 });
-log("EyeTrade V62 initialized.");
+log("EyeTrade V63 initialized.");
 log("Independent 5M / 15M / 1H engines enabled.");
 log("BTC / ETH / SOL compete dynamically as leaders.");
 log("ZEC remains follower-only across all engines.");
 log("Signal accuracy lab enabled: 5 / 15 / 30 / 60 / 300 second outcomes.");
 log("Execution simulator enabled: configurable fees and partial exits.");
-log("Trade history persistence and deduplicated performance accounting enabled.");
+log("Trade history deduplication and compact persistence enabled.");
 log("Market identity checks and stale-book rejection enabled.");
 log("Paper mode only. No wallet connection or automatic orders.");
 </script>
