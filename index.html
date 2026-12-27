@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b0b15">
-<title>EyeTrade V66</title>
+<title>EyeTrade V67 — V1 Settings Integration</title>
 <style>
 :root{--bg:#0b0b15;--panel:#151526;--panel2:#201b35;--line:#403253;--txt:#f5f1ff;--muted:#a99cbd;--purple:#bd8aff;--pink:#ff79c8;--green:#43e6a3;--red:#ff667d;--gold:#f6ce78}
 *{box-sizing:border-box}
@@ -42,7 +42,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:20px}
 <body>
 <header>
  <div class="wrap row">
-  <div><div class="brand">EYE<span>TRADE</span></div><div class="sub">V66 · DYNAMIC MARKET INTELLIGENCE</div></div>
+  <div><div class="brand">EYE<span>TRADE</span></div><div class="sub">V67 · V1 ACCURACY + EXECUTION SETTINGS</div></div>
   <div class="row"><span class="pill green">PAPER MODE ONLY</span><button id="restart">RECONNECT</button></div>
  </div>
 </header>
@@ -120,7 +120,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:20px}
  <section class="panel">
   <details open><summary>DIAGNOSTICS</summary><div class="small" id="diagnostics" style="margin-top:10px">Initializing...</div><div class="log" id="log" style="margin-top:10px"></div></details>
  </section>
- <footer>EYETRADE V66 · PAPER SIMULATION ONLY · NO LIVE ORDERS</footer>
+ <footer>EYETRADE V67 · PAPER SIMULATION ONLY · NO LIVE ORDERS</footer>
 </main>
 
 <script>
@@ -134,27 +134,40 @@ const COINS=["BTC","ETH","SOL","ZEC"];
 const LEADERS=["BTC","ETH","SOL"];
 
 const TF={
- "5m":{ms:300000,windows:[1000,3000,5000,10000],impulse:[.006,.012,.017,.025],gap:.010,confirm:3,wait:1800,entryCutoff:4},
- "15m":{ms:900000,windows:[5000,15000,30000,60000],impulse:[.010,.018,.025,.035],gap:.014,confirm:3,wait:1500,entryCutoff:13},
- "1h":{ms:3600000,windows:[60000,300000,900000,3600000],impulse:[.025,.050,.080,.120],gap:.025,confirm:3,wait:5000,entryCutoff:55}
+ "5m":{ms:300000,windows:[1000,3000,5000,10000],impulse:[.006,.012,.017,.025],gap:.010,confirm:3,wait:900,persistence:2500,entryCutoff:4},
+ "15m":{ms:900000,windows:[5000,15000,30000,60000],impulse:[.010,.018,.025,.035],gap:.014,confirm:3,wait:500,persistence:1200,entryCutoff:13},
+ "1h":{ms:3600000,windows:[60000,300000,900000,3600000],impulse:[.025,.050,.080,.120],gap:.025,confirm:3,wait:1800,persistence:8000,entryCutoff:55}
 };
 
 const C={
  priceAge:12000,
- bookAge:20000,
- marketRefresh:45000,
- bookRefresh:5000,
+ bookAge:8000,
+ marketRefresh:20000,
+ bookRefresh:2200,
  scan:500,
  stake:10,
  target:25,
  stop:10,
+ hardStop:20,
  maxOpen:2,
- maxSpread:.035,
- minPrice:.08,
- maxPrice:.92,
+ maxSpread:.030,
+ maxSpreadRelative:.10,
+ minPrice:.12,
+ maxPrice:.88,
+ maxFollowerCatchup:.88,
+ opposition:.018,
+ maxSlippageRelative:.04,
+ maxChaseRelative:.06,
+ stopChecks:2,
+ stopCheckSpacing:1200,
+ stopDataGrace:12000,
+ trailActivation:20,
+ trailGiveback:10,
+ lockGraceMs:12000,
+ maxTradeAge:3600000,
  gammaPageSize:100,
  gammaMaxPages:12,
- storage:"eyetrade_v66_repair",
+ storage:"eyetrade_v67_v1_settings",
  restWorkers:5,
  wsPingMs:10000
 };
@@ -1029,7 +1042,7 @@ function lagTest(leader,coin,e){
   if(leaderMove===null||followerMove===null||leaderMove*leader.sign<=0)continue;
 
   const gap=(leaderMove-followerMove)*leader.sign;
-  if(gap>=e.gap*[.55,.75,1,1.2][i]&&followerMove*leader.sign>=-.018){
+  if(gap>=e.gap*[.55,.75,1,1.2][i]&&followerMove*leader.sign>=-C.opposition){
    valid.push({gap,ms,leaderMove,followerMove});
   }
  }
@@ -1039,7 +1052,7 @@ function lagTest(leader,coin,e){
 
  const lag=valid[0];
  const catchup=Math.max(0,lag.followerMove*leader.sign)/Math.abs(lag.leaderMove);
- if(catchup>.88)return null;
+ if(catchup>C.maxFollowerCatchup)return null;
 
  return{
   coin,leader:leader.coin,direction:leader.direction,
@@ -1091,69 +1104,63 @@ function sellFill(book,shares){
 function tradeNet(t){return t.proceeds-t.stake-t.entryFee-t.exitFees;}
 
 function maybeEnter(tf,signal){
- if(!signal)return;
-
- const e=TF[tf],state=S.locks[tf];
- const cycle=Math.floor(now()/e.ms)*e.ms;
-
- if(state.window!==cycle){
-  state.window=cycle;
-  state.lock=null;
- }
-
- const key=cycle+"|"+signal.leader+"|"+signal.coin+"|"+signal.direction;
-
- if(!state.lock||state.lock.key!==key){
-  state.lock={key,count:1,last:now(),lastPriceTime:signal.leaderData.time,...signal};
+ const e=TF[tf],state=S.locks[tf],cycle=Math.floor(now()/e.ms)*e.ms;
+ if(state.window!==cycle){state.window=cycle;state.lock=null;}
+ if(!signal){
+  if(state.lock&&now()-state.lock.lastSignalAt>e.persistence)state.lock=null;
   return;
  }
-
+ const key=cycle+"|"+signal.leader+"|"+signal.coin+"|"+signal.direction;
+ if(!state.lock||state.lock.key!==key){
+  state.lock={key,count:1,first:now(),last:now(),lastSignalAt:now(),lastPriceTime:signal.leaderData.time,baselineAsk:null,...signal};
+  return;
+ }
  const lock=state.lock;
-
+ if(now()-lock.lastSignalAt>e.persistence){
+  state.lock={key,count:1,first:now(),last:now(),lastSignalAt:now(),lastPriceTime:signal.leaderData.time,baselineAsk:null,...signal};
+  return;
+ }
+ lock.lastSignalAt=now();
+ Object.assign(lock,signal);
  if(signal.leaderData.time>lock.lastPriceTime&&now()-lock.last>=e.wait){
   lock.count++;
   lock.last=now();
   lock.lastPriceTime=signal.leaderData.time;
-  Object.assign(lock,signal);
  }
-
  if(lock.count<e.confirm)return;
-
+ if(now()-lock.first>e.persistence+e.wait*e.confirm){state.lock=null;return;}
  const elapsed=(now()-cycle)/60000;
  if(elapsed>e.entryCutoff)return;
-
  if(S.trades.filter(t=>t.status==="OPEN").length>=C.maxOpen)return;
  if(S.trades.some(t=>t.status==="OPEN"&&t.coin===signal.coin))return;
  if(S.trades.some(t=>t.cycle===cycle&&t.tf===tf&&t.coin===signal.coin))return;
-
  const market=S.markets[tf+"|"+signal.coin];
  const book=bookState(tf+"|"+signal.coin,signal.direction);
-
- // HARD SAFETY GATE: no matching market or fresh book = no entry.
- if(!market||!book||book.id!==market.id)return;
- if(book.token!==market[signal.direction])return;
-
+ if(!market||!book||book.id!==market.id||book.token!==market[signal.direction])return;
  const bid=best(book.book,"bids"),ask=best(book.book,"asks");
  if(!Number.isFinite(ask)||!Number.isFinite(bid)||ask<=bid)return;
- if(ask<C.minPrice||ask>C.maxPrice||ask-bid>C.maxSpread)return;
-
+ const spread=ask-bid,relativeSpread=spread/ask;
+ if(ask<C.minPrice||ask>C.maxPrice||spread>C.maxSpread||relativeSpread>C.maxSpreadRelative)return;
+ if(lock.baselineAsk===null)lock.baselineAsk=ask;
+ if(ask>lock.baselineAsk*(1+C.maxChaseRelative))return;
  const fill=buyFill(book.book,C.stake);
  if(!fill||fill.vwap>.99)return;
-
+ const slippage=(fill.vwap-ask)/ask;
+ if(slippage>C.maxSlippageRelative)return;
  const trade={
-  id:"ET"+now(),tf,cycle,
-  coin:signal.coin,leader:signal.leader,direction:signal.direction,
+  id:"ET"+now(),tf,cycle,coin:signal.coin,leader:signal.leader,direction:signal.direction,
   token:market[signal.direction],marketId:market.id,
   entry:fill.vwap,shares:fill.shares,remaining:fill.shares,
   stake:fill.cost,entryFee:0,proceeds:0,exitFees:0,
-  target:fill.vwap*(1+C.target/100),
-  stop:fill.vwap*(1-C.stop/100),
-  peak:0,current:bid,opened:now(),status:"OPEN",reason:"",fee:0
+  target:fill.vwap*(1+C.target/100),stop:fill.vwap*(1-C.stop/100),
+  hardStop:fill.vwap*(1-C.hardStop/100),peak:0,current:bid,opened:now(),
+  status:"OPEN",reason:"",fee:0,stopCount:0,lastStopCheck:0,
+  confirmationCount:lock.count,entrySpread:spread,entrySlippage:slippage
  };
-
  S.trades.unshift(trade);
+ state.lock=null;
  save();
- log("PAPER ENTRY "+tf+" "+signal.coin+" "+signal.direction+" @ "+cents(trade.entry));
+ log("PAPER ENTRY "+tf+" "+signal.coin+" "+signal.direction+" @ "+cents(trade.entry)+" · "+trade.confirmationCount+" confirmations");
 }
 
 function manageTrades(){
@@ -1161,39 +1168,34 @@ function manageTrades(){
   const key=trade.tf+"|"+trade.coin;
   const book=bookState(key,trade.direction);
   if(!book||book.id!==trade.marketId||book.token!==trade.token)continue;
-
   const bid=best(book.book,"bids");
   if(!Number.isFinite(bid))continue;
-
   trade.current=bid;
   const ret=(bid/trade.entry-1)*100;
   trade.peak=Math.max(trade.peak,ret);
-
   let reason="";
   if(bid>=trade.target)reason="TARGET";
-  else if(bid<=trade.stop)reason="STOP";
-  else if(trade.peak>=20&&trade.peak-ret>=10)reason="TRAIL";
-  else if(now()-trade.opened>3600000)reason="TIME";
-
+  else if(bid<=trade.hardStop)reason="HARD STOP";
+  else if(now()-trade.opened>C.stopDataGrace&&bid<=trade.stop){
+   if(!trade.lastStopCheck||now()-trade.lastStopCheck>=C.stopCheckSpacing){
+    trade.stopCount=(trade.stopCount||0)+1;
+    trade.lastStopCheck=now();
+   }
+   if(trade.stopCount>=C.stopChecks)reason="STOP";
+  }else if(bid>trade.stop){trade.stopCount=0;trade.lastStopCheck=0;}
+  if(!reason&&trade.peak>=C.trailActivation&&trade.peak-ret>=C.trailGiveback)reason="TRAIL";
+  if(!reason&&now()-trade.opened>C.maxTradeAge)reason="TIME";
   if(!reason)continue;
-
   const fill=sellFill(book.book,trade.remaining);
   if(!fill)continue;
-
   trade.proceeds+=fill.proceeds;
   trade.remaining=fill.remaining;
-
-  if(trade.remaining>.000001){
-   log("Partial exit "+trade.coin+"; waiting for enough bid liquidity.");
-   continue;
-  }
-
+  if(trade.remaining>.000001){log("Partial exit "+trade.coin+"; waiting for enough bid liquidity.");continue;}
   trade.status="CLOSED";
   trade.closed=now();
   trade.exit=fill.vwap;
   trade.reason=reason;
   trade.pnl=tradeNet(trade);
-
   S.closed.unshift(trade);
   log("PAPER CLOSE "+trade.coin+" "+reason+" "+cash(trade.pnl));
   save();
@@ -1464,7 +1466,7 @@ document.addEventListener("visibilitychange",()=>{
  }
 });
 
-log("EyeTrade V66 started.");
+log("EyeTrade V67 started with V1 timeframe, confirmation, liquidity and exit settings.");
 log("Gamma discovery: market pages, event markets, public search and direct slugs.");
 log("CLOB market WebSocket: live snapshots and price changes.");
 log("REST order-book fallback remains enabled.");
