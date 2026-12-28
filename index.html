@@ -242,10 +242,10 @@ bookRefresh:2000,
 scan:400,
 stake:10,
 target:25,
-stop:40,          // ← changed from 10 to 40 (40% adverse move)
+hardStop:0.40,          // HARD absolute stop at 40¢ — nothing lower
 maxOpen:2,
 maxSpread:.020,
-minPrice:.55,     // ← changed from .20 to .55 (only enter ≥ 55¢)
+minPrice:.55,
 maxPrice:.75,
 maxEntrySlippage:.025,
 gammaPageSize:100,
@@ -1169,7 +1169,7 @@ direction:signal.direction,token:market[signal.direction],marketId:market.id,
 entry:fill.vwap,shares:fill.shares,remaining:fill.shares,
 stake:fill.cost,entryFee:fill.cost*C.feeRate,
 proceeds:0,exitFees:0,target:fill.vwap*(1+C.target/100),
-stop:fill.vwap*(1-C.stop/100),peak:0,current:bid,
+stop:C.hardStop,peak:0,current:bid,
 opened:now(),status:"OPEN",reason:"",fee:0,
 quality:lock.qualityScore||0,
 leaderStrength:liveLeaderStrength,
@@ -1489,6 +1489,7 @@ log("Gamma discovery: market pages, event markets, public search and direct slug
 log("CLOB WebSocket and REST book fallback enabled.");
 log("No fabricated order-book liquidity.");
 log("Paper simulation only. No live orders.");
+log("HARD STOP fixed at 40¢ absolute.");
 </script>
 </body>
 </html>
