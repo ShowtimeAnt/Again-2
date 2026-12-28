@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#0b0b15">
-<title>EyeTrade V69.1</title>
+<title>EyeTrade V69.2</title>
 <style>
 :root{
 --bg:#0b0b15;--panel:#151526;--panel2:#201b35;
@@ -57,7 +57,7 @@ details summary{cursor:pointer;color:var(--purple);font-weight:850;font-size:11p
 <div class="wrap row">
 <div>
 <div class="brand">EYE<span>TRADE</span></div>
-<div class="sub">V69.1 · 85% LEADER GATE + IMPROVED R:R</div>
+<div class="sub">V69.2 · 85% LEADER GATE · 5M REBALANCED</div>
 </div>
 <div class="row">
 <span class="pill green">PAPER MODE ONLY</span>
@@ -78,7 +78,7 @@ details summary{cursor:pointer;color:var(--purple);font-weight:850;font-size:11p
 </div>
 
 <section class="panel hero">
-<div class="sub">DYNAMIC MARKET READ · 85% LEADER GATE · IMPROVED R:R</div>
+<div class="sub">DYNAMIC MARKET READ · 85% LEADER GATE · IMPROVED R:R + 5M FIX</div>
 <div class="signal" id="headline">CONNECTING...</div>
 <div class="small" id="explanation">Waiting for live prices and market discovery.</div>
 <div class="grid" style="margin-top:13px">
@@ -139,7 +139,7 @@ details summary{cursor:pointer;color:var(--purple);font-weight:850;font-size:11p
 
 <section class="panel">
 <h2>LIVE SIGNALS & TIMEFRAME RANKING</h2>
-<div class="small">BTC, ETH and SOL can lead. All four coins can be followers. Every entry requires leader strength of at least 85/100. 15m requires higher quality.</div>
+<div class="small">BTC, ETH and SOL can lead. All four coins can be followers. 5m now competes properly. 15m stays strict.</div>
 <div id="signalRows"></div>
 </section>
 
@@ -198,7 +198,7 @@ details summary{cursor:pointer;color:var(--purple);font-weight:850;font-size:11p
 </details>
 </section>
 
-<footer>EYETRADE V69.1 · 85% LEADER GATE · IMPROVED R:R · PAPER SIMULATION ONLY · NO LIVE ORDERS</footer>
+<footer>EYETRADE V69.2 · 85% LEADER GATE · 5M REBALANCED · PAPER ONLY</footer>
 </main>
 
 <div id="tradePopup" role="dialog" aria-live="assertive" aria-label="EyeTrade trade notification" style="
@@ -221,18 +221,18 @@ padding:16px;background:rgba(5,4,12,.78);backdrop-filter:blur(8px)">
 <script>
 "use strict";
 
-/* CONFIGURATION - V69.1 IMPROVEMENTS */
+/* CONFIGURATION - V69.2 */
 const COINS=["BTC","ETH","SOL","ZEC"];
 const LEADERS=["BTC","ETH","SOL"];
 
 const TF={
-"5m":{ms:300000,windows:[1000,3000,5000,10000],impulse:[.006,.012,.017,.025],gap:.010,confirm:3,wait:1800,entryCutoff:4},
-"15m":{ms:900000,windows:[5000,15000,30000,60000],impulse:[.010,.018,.025,.035],gap:.014,confirm:4,wait:1800,minAge:75000,entryCutoff:12}, // slightly stricter
+"5m":{ms:300000,windows:[2000,4000,7000,12000],impulse:[.005,.010,.015,.022],gap:.009,confirm:3,wait:1600,entryCutoff:4.3},
+"15m":{ms:900000,windows:[5000,15000,30000,60000],impulse:[.010,.018,.025,.035],gap:.014,confirm:4,wait:1800,minAge:75000,entryCutoff:12},
 "1h":{ms:3600000,windows:[60000,300000,900000,3600000],impulse:[.025,.050,.080,.120],gap:.025,confirm:5,wait:2500,persist:15000,entryCutoff:55}
 };
 
 const C={
-storage:"eyetrade_v69_1_audit",
+storage:"eyetrade_v69_2_audit",
 priceAge:3500,
 bookAge:3500,
 snapshotAge:10000,
@@ -241,26 +241,25 @@ marketRefresh:60000,
 bookRefresh:2000,
 scan:400,
 stake:10,
-target:22,                 // slightly tighter target for better hit rate
-hardStopFloor:0.38,        // absolute floor
-stopDistance:0.14,         // relative stop distance (key R:R fix)
+target:22,
+hardStopFloor:0.38,
+stopDistance:0.14,
 maxOpen:2,
-maxSpread:.018,            // tighter
-minPrice:.63,              // raised from 0.55 (key quality filter)
+maxSpread:.018,
+minPrice:.63,
 maxPrice:.73,
 maxEntrySlippage:.022,
 gammaPageSize:100,
 gammaMaxPages:12,
 restWorkers:6,
 wsPingMs:10000,
-minQuality:72,             // raised from 65
+minQuality:72,
 minLeaderStrength:85,
 maxCatchup:.85,
 maxSpreadScore:.015,
 feeRate:0,
 auditLimit:500,
-// NEW: loss cooldown
-lossCooldownMs:12*60*1000, // 12 minutes
+lossCooldownMs:12*60*1000,
 maxConsecutiveLosses:2
 };
 
@@ -278,13 +277,11 @@ discovering:false,loadingBooks:false,lastDiscovery:0,lastBooks:0,lastSave:0,
 marketError:"",bookError:"",feedError:"",marketSuccess:0,bookSuccess:0,
 gammaScanned:0,gammaPages:0,directHits:0,eventHits:0,lastPong:0,
 wsReconnectTimer:null,wsPingTimer:null,lastCoinMessage:0,lastClobMessage:0,
-// NEW cooldown state
 consecutiveLosses:0,
 cooldownUntil:0
 };
 for(const tf of Object.keys(TF))S.locks[tf]={window:null,lock:null};
 
-/* AUDIT STATE */
 const AUDIT={
 candidates:0,rejected:0,reasons:{},recent:[],
 candidateSeen:{},rejectSeen:{},lastBest:null,
@@ -364,7 +361,6 @@ const patterns={
 return patterns[tf].some(r=>r.test(s));
 }
 
-/* MARKET OUTCOME PARSING */
 function tokenList(m){
 let ids=parseArray(m.clobTokenIds);
 if(!ids.length)ids=parseArray(m.clob_token_ids);
@@ -421,7 +417,6 @@ const id=String(m.conditionId||m.condition_id||m.id||m.slug||tok.UP);
 return{market:m,UP:tok.UP,DOWN:tok.DOWN,id,end:Date.parse(m.endDate||m.end_date||"")||null,slug:m.slug||"",question:m.question||m.title||m.slug||"Market",mapping:tok.mapping};
 }
 
-/* COINBASE PRICE FEED */
 function connectFeed(){
 if(S.coinWS&&(S.coinWS.readyState===1||S.coinWS.readyState===0))return;
 try{S.coinWS?.close();}catch{}
@@ -455,7 +450,6 @@ setTimeout(connectFeed,3000);
 };
 }
 
-/* GAMMA MARKET DISCOVERY */
 function currentCycle(tf){return Math.floor(now()/TF[tf].ms)*TF[tf].ms;}
 function slugCandidates(coin,tf){
 const lower=coin.toLowerCase(),cycle=currentCycle(tf),values=[];
@@ -579,7 +573,6 @@ S.discovering=false;renderMarkets();refreshBooks();
 }
 }
 
-/* ORDER BOOK NORMALIZATION */
 function levels(book,side){
 const list=Array.isArray(book?.[side])?book[side]:[];
 return list.map(x=>({p:Number(x.price),s:Number(x.size)}))
@@ -646,7 +639,6 @@ if(attempt===0)await new Promise(r=>setTimeout(r,500));
 throw lastError||Error("CLOB book request failed");
 }
 
-/* POLYMARKET MARKET WEBSOCKET */
 function currentAssetIds(){
 const ids=new Set();
 for(const m of Object.values(S.markets)){
@@ -770,7 +762,6 @@ log("CLOB WS removed "+remove.length+" old subscriptions.");
 }
 }
 
-/* REST BOOK FALLBACK */
 async function refreshBooks(){
 if(S.loadingBooks)return;
 S.loadingBooks=true;
@@ -824,7 +815,6 @@ S.loadingBooks=false;
 renderMarkets();
 }
 
-/* LEADER / LAG ENGINE */
 function profile(coin,e,end){
 if(!LEADERS.includes(coin)||!fresh(coin))return null;
 const values=e.windows.map(ms=>moveAt(coin,ms,end));
@@ -874,7 +864,6 @@ const candidates=COINS.filter(c=>c!==leader.coin).map(c=>lagTest(leader,c,e)).fi
 return candidates[0]||null;
 }
 
-/* DYNAMIC INTELLIGENCE + AUDIT ENGINE */
 function auditEvent(tf,coin,reason,type="REJECT"){
 const key=type+"|"+tf+"|"+coin+"|"+reason;
 const t=now();
@@ -888,16 +877,9 @@ AUDIT.recent.unshift({time:t,tf,coin,reason,type});
 AUDIT.recent=AUDIT.recent.slice(0,C.auditLimit);
 }
 
-/* LEADER STRENGTH: 0–100 MOMENTUM SCORE */
 function getLeaderStrength(signal){
 if(!signal||!signal.leaderData)return 0;
-return Math.max(
-0,
-Math.min(
-100,
-Math.round(Math.abs(signal.leaderData.score)*1800)
-)
-);
+return Math.max(0,Math.min(100,Math.round(Math.abs(signal.leaderData.score)*1800)));
 }
 
 function auditCandidate(signal,tf){
@@ -925,7 +907,6 @@ return{bid,ask,spread:ask-bid,bidDepth,askDepth,totalDepth:bidDepth+askDepth};
 function rankOpportunity(signal,tf){
 const key=tf+"|"+signal.coin;
 
-/* HARD 85/100 LEADER GATE */
 const leaderStrength=getLeaderStrength(signal);
 if(leaderStrength<C.minLeaderStrength){
 auditEvent(tf,signal.coin,"LEADER_STRENGTH_BELOW_85");
@@ -957,9 +938,10 @@ const spreadScore=Math.max(0,100-(liquidity.spread/.02)*100);
 const depthScore=Math.min(100,liquidity.askDepth*5);
 const finalScore=Math.round(quality.score*.70+spreadScore*.20+depthScore*.10);
 
-// 15m requires higher quality
-if(tf==="15m" && finalScore < 78){
-auditEvent(tf,signal.coin,"15M_QUALITY_TOO_LOW");
+// Per-timeframe quality bars (5m is more lenient)
+const requiredQuality = tf === "5m" ? 68 : (tf === "15m" ? 78 : C.minQuality);
+if(finalScore < requiredQuality){
+auditEvent(tf,signal.coin, tf === "5m" ? "5M_QUALITY_TOO_LOW" : (tf === "15m" ? "15M_QUALITY_TOO_LOW" : "QUALITY_BELOW_THRESHOLD"));
 return null;
 }
 
@@ -967,10 +949,6 @@ const candidateKey=tf+"|"+signal.coin+"|"+signal.leader+"|"+signal.direction;
 if(!AUDIT.candidateSeen[candidateKey]||now()-AUDIT.candidateSeen[candidateKey]>5000){
 AUDIT.candidateSeen[candidateKey]=now();
 AUDIT.candidates++;
-}
-if(finalScore<C.minQuality){
-auditEvent(tf,signal.coin,"QUALITY_BELOW_THRESHOLD");
-return null;
 }
 
 return{tf,signal,quality,liquidity,leaderStrength,finalScore};
@@ -1017,7 +995,6 @@ $("auditRecent").innerHTML=AUDIT.recent.slice(0,20).map(x=>
 ).join("")||"Waiting for audit events.";
 }
 
-/* TRADE NOTIFICATION ENGINE */
 const N={queue:[],active:null,sound:false,items:[],seen:new Set()};
 function notificationRecord(kind,t,detail){
 const item={
@@ -1104,7 +1081,6 @@ if(N.sound)playTradeSound("ENTRY");
 $("popupClose").onclick=dismissTradeAlert;
 $("popupNext").onclick=dismissTradeAlert;
 
-/* PAPER EXECUTION */
 function buyFill(book,budget){
 let left=budget,shares=0,cost=0;
 for(const x of levels(book,"asks")){
@@ -1127,17 +1103,14 @@ return{filled,remaining:left,proceeds,vwap:proceeds/filled};
 }
 function tradeNet(t){return t.proceeds-t.stake-t.entryFee-t.exitFees;}
 
-/* ENTRY GATE - V69.1 */
 function maybeEnter(tf,signal){
 if(!signal)return;
 
-// NEW: loss cooldown check
 if(now() < S.cooldownUntil){
 auditEvent(tf,signal.coin,"COOLDOWN_ACTIVE");
 return;
 }
 
-/* SECOND, FINAL 85% SAFETY CHECK */
 const liveLeaderStrength=getLeaderStrength(signal);
 if(liveLeaderStrength<C.minLeaderStrength){
 auditEvent(tf,signal.coin,"ENTRY_BLOCKED_LEADER_BELOW_85");
@@ -1183,7 +1156,6 @@ if(!fill)return;
 if(fill.vwap<C.minPrice||fill.vwap>C.maxPrice)return;
 if((fill.vwap/ask)-1>C.maxEntrySlippage)return;
 
-// KEY R:R FIX — relative stop instead of fixed 40¢
 const relativeStop = fill.vwap - C.stopDistance;
 const finalStop = Math.max(C.hardStopFloor, relativeStop);
 
@@ -1206,7 +1178,6 @@ log("PAPER ENTRY "+tf+" "+signal.coin+" "+signal.direction+" @ "+cents(trade.ent
 notificationRecord("ENTRY",trade,"85% leader gate passed · relative stop · "+liveLeaderStrength+"/100");
 }
 
-/* TRADE MANAGEMENT */
 function manageTrades(){
 for(const trade of S.trades.filter(t=>t.status==="OPEN")){
 const key=trade.tf+"|"+trade.coin;
@@ -1220,7 +1191,7 @@ trade.peak=Math.max(trade.peak,ret);
 let reason="";
 if(bid>=trade.target)reason="TARGET";
 else if(bid<=trade.stop)reason="STOP";
-else if(trade.peak>=18&&trade.peak-ret>=8)reason="TRAIL"; // slightly earlier trail
+else if(trade.peak>=18&&trade.peak-ret>=8)reason="TRAIL";
 else if(now()-trade.opened>3600000)reason="TIME";
 if(!reason)continue;
 const fill=sellFill(book.book,trade.remaining);
@@ -1237,7 +1208,6 @@ trade.reason=reason;trade.pnl=tradeNet(trade);
 S.closed.unshift(trade);
 recordAuditTrade(trade);
 
-// NEW: consecutive loss tracking + cooldown
 if(trade.pnl < 0){
 S.consecutiveLosses++;
 if(S.consecutiveLosses >= C.maxConsecutiveLosses){
@@ -1255,7 +1225,6 @@ save();
 }
 }
 
-/* DISPLAY */
 function bookText(book,side){
 if(!book)return"—";
 const value=best(book.book,side);
@@ -1354,11 +1323,14 @@ $("explanation").textContent=bestSignal?
 bestSignal.leader+" passed the 85/100 leader-strength requirement. "+bestSignal.coin+" is behind by "+pct(bestSignal.gap)+". "+bestOpportunity.tf.toUpperCase()+" selected with quality "+bestOpportunity.finalScore+"/100.":
 "Waiting for a leader to reach 85/100 strength, followed by a qualifying lag setup and fresh liquid contract books.";
 
-if(bestOpportunity){
-const lock=S.locks[bestOpportunity.tf];
-if(lock.lock)lock.lock.qualityScore=bestOpportunity.finalScore;
-maybeEnter(bestOpportunity.tf,bestSignal);
+// KEY CHANGE: try top 2 opportunities (gives 5m a real chance)
+const topOpps = opportunities.slice(0, 2);
+for(const opp of topOpps){
+  const lock = S.locks[opp.tf];
+  if(lock.lock) lock.lock.qualityScore = opp.finalScore;
+  maybeEnter(opp.tf, opp.signal);
 }
+
 AUDIT.lastBest=bestOpportunity;
 renderAudit(bestOpportunity);
 }
@@ -1419,7 +1391,7 @@ $("diagnostics").innerHTML=
 "<br>Fresh books: "+bookCount+
 "<br>Leaders: BTC / ETH / SOL · Followers: BTC / ETH / SOL / ZEC"+
 "<br>Minimum leader strength: "+C.minLeaderStrength+"/100"+
-"<br>Minimum quality: "+C.minQuality+
+"<br>Quality bars: 5m≥68 · 15m≥78 · others≥72"+
 "<br>Min entry price: "+(C.minPrice*100).toFixed(0)+"¢"+
 "<br>Stop distance: "+(C.stopDistance*100).toFixed(0)+"¢ (floor "+(C.hardStopFloor*100).toFixed(0)+"¢)"+
 "<br>Fee assumption: "+(C.feeRate*100).toFixed(3)+"%"+
@@ -1429,7 +1401,6 @@ $("clock").textContent=new Date().toLocaleTimeString();
 renderTrades();
 }
 
-/* STORAGE */
 function save(){
 try{
 const safeTrades=S.trades.slice(0,300).map(t=>({...t}));
@@ -1449,7 +1420,6 @@ if(typeof data.cooldownUntil === "number") S.cooldownUntil = data.cooldownUntil;
 rebuildAuditFromHistory();
 }
 
-/* SCHEDULER */
 let busy=false;
 async function tick(){
 if(busy)return;
@@ -1475,7 +1445,6 @@ save();
 finally{busy=false;}
 }
 
-/* CONTROLS */
 function reconnectAll(){
 try{S.coinWS?.close();}catch{}
 try{S.clobWS?.close();}catch{}
@@ -1504,7 +1473,6 @@ AUDIT.timeframe={
 save();renderTrades();renderAudit(null);
 };
 
-/* STARTUP */
 load();
 connectFeed();
 connectClob();
@@ -1521,12 +1489,10 @@ S.lastDiscovery=0;S.lastBooks=0;
 discoverMarkets();
 }
 });
-log("EyeTrade V69.1 started.");
-log("Mandatory 85/100 leader-strength gate enabled.");
-log("Relative stop + higher minPrice (63¢) + quality 72 enabled.");
-log("15m requires finalScore ≥ 78.");
-log("12-minute cooldown after 2 consecutive losses.");
-log("Paper simulation only. No live orders.");
+log("EyeTrade V69.2 started.");
+log("5m rebalanced: lower quality bar (68) + top-2 entry attempts.");
+log("15m still strict (≥78). Relative stop + minPrice 63¢ active.");
+log("Paper simulation only.");
 </script>
 </body>
 </html>
