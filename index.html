@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -243,10 +242,10 @@ bookRefresh:2000,
 scan:400,
 stake:10,
 target:25,
-stop:10,
+stop:40,          // ← changed from 10 to 40 (40% adverse move)
 maxOpen:2,
 maxSpread:.020,
-minPrice:.20,
+minPrice:.55,     // ← changed from .20 to .55 (only enter ≥ 55¢)
 maxPrice:.75,
 maxEntrySlippage:.025,
 gammaPageSize:100,
